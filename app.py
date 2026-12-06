@@ -787,26 +787,6 @@ div[data-baseweb='base-input'] button path {
   text-transform: uppercase;
   color: #FFFFFF !important;
 }
-.install-box {
-  background: rgba(225,6,44,0.18);
-  border: 2.5px solid #E1062C;
-  border-radius: 16px;
-  padding: 0.9rem 1.1rem;
-  margin-bottom: 1.15rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  box-shadow: 0 6px 20px rgba(225,6,44,0.22);
-}
-.access-box {
-  background: linear-gradient(145deg, rgba(28,12,18,0.98) 0%, rgba(13,13,20,0.99) 100%);
-  border: 2.5px solid #E1062C;
-  border-left: 8px solid #FF1E42;
-  border-radius: 18px;
-  padding: 1.15rem 1.25rem;
-  margin-top: 0.4rem;
-  margin-bottom: 1.25rem;
-  box-shadow: 0 10px 28px rgba(0,0,0,0.75), 0 0 22px rgba(225,6,44,0.35);
-}
 .user-bar {
   background: rgba(20,20,30,0.96);
   border: 2.5px solid #E1062C;
@@ -1037,7 +1017,7 @@ div[class*="viewerBadge"] {
   background-color: #111119 !important;
   border: 2px solid #E1062C !important;
   border-radius: 12px !important;
-  margin-bottom: 0.9rem !important;
+  margin-bottom: 0.7rem !important;
 }
 [data-testid='stExpander'] summary,
 [data-testid='stExpander'] summary p,
@@ -1165,14 +1145,11 @@ st.markdown(HERO_HTML, unsafe_allow_html=True)
 TEST_SIGN_HTML = '<div class="test-sign">⚠️ APLICACION EN PRUEBA ⚠️</div>'
 st.markdown(TEST_SIGN_HTML, unsafe_allow_html=True)
 
-INSTALL_GUIDE_HTML = (
-    '<div class="install-box">'
-    "<b>📲 ¿Quieres tener el acceso directo en tu móvil?</b><br>"
-    "• <b>Android (Chrome):</b> pulsa los tres puntos <b>⋮</b> (arriba a la derecha) y elige <b>Añadir a pantalla de inicio</b> (o <i>Instalar aplicación</i>).<br>"
-    "• <b>iPhone (Safari):</b> pulsa el botón <b>Compartir</b> y elige <b>Añadir a pantalla de inicio</b>."
-    "</div>"
-)
-st.markdown(INSTALL_GUIDE_HTML, unsafe_allow_html=True)
+with st.expander("📲 Instalar aplicación / Acceso directo en el móvil"):
+    st.markdown(
+        "• **Android (Chrome):** pulsa los tres puntos **⋮** (arriba a la derecha) y elige **Añadir a pantalla de inicio** (o *Instalar aplicación*).\n"
+        "• **iPhone (Safari):** pulsa el botón **Compartir** y elige **Añadir a pantalla de inicio**."
+    )
 
 conn = get_conn()
 equipos = conn.execute("SELECT * FROM equipos ORDER BY entidad, id").fetchall()
@@ -1294,14 +1271,6 @@ if usr:
                 st.session_state["gol_pendiente_nota"] = None
                 st.rerun()
 else:
-    st.markdown(
-        '<div class="access-box">'
-        "<b>🔒 Acceso privado para usuarios del club</b><br>"
-        "Regístrate o inicia sesión para ver los partidos, resultados, goleadores y datos del club. "
-        "Todos los registros quedan guardados en <code>usuarios_penya_arrabal.xlsx</code>."
-        "</div>",
-        unsafe_allow_html=True,
-    )
     tab_reg, tab_login = st.tabs(["📝 Registrarse", "🔑 Iniciar Sesión"])
 
     with tab_reg:
