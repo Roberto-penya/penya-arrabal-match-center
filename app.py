@@ -449,6 +449,33 @@ def get_escudo_html():
     return '<div class="crest-box crest-fallback">PA</div>'
 
 
+def get_ad_banner_html():
+    ad_paths = [
+        "publi_dual_electric.png",
+        "publi_dual_electric.jpg",
+        "publi_dual_electric.jpeg",
+        "publi_dual_electric.webp",
+        "static/publi_dual_electric.png",
+        "static/publi_dual_electric.jpg",
+    ]
+    for ruta in ad_paths:
+        if os.path.exists(ruta):
+            with open(ruta, "rb") as f:
+                b64 = base64.b64encode(f.read()).decode()
+            ext = ruta.lower().rsplit(".", 1)[-1]
+            mime = "image/png" if ext == "png" else ("image/webp" if ext == "webp" else "image/jpeg")
+            return (
+                '<div class="sticky-ad-bar">'
+                '<img src="data:' + mime + ";base64," + b64 + '" alt="Dual Electric - Electricidad y Telecomunicaciones">'
+                "</div>"
+            )
+    return (
+        '<div class="sticky-ad-bar sticky-ad-fallback">'
+        "⚡ <b>DUAL ELECTRIC</b> · Electricidad y Telecomunicaciones"
+        "</div>"
+    )
+
+
 def inject_mobile_app_icons():
     mime, b64 = get_escudo_data()
     if not b64:
@@ -522,7 +549,7 @@ html, body {
 
 .block-container {
   padding-top: 1.1rem !important;
-  padding-bottom: 3.5rem !important;
+  padding-bottom: 5.5rem !important;
   padding-left: 1rem !important;
   padding-right: 1rem !important;
   max-width: 1140px !important;
@@ -701,15 +728,6 @@ div[data-baseweb='base-input'] button path {
   line-height: 1.45;
   box-shadow: 0 6px 20px rgba(225,6,44,0.22);
 }
-.gate-box {
-  background: linear-gradient(145deg, rgba(26,14,20,0.98) 0%, rgba(12,12,18,0.99) 100%);
-  border: 2.5px solid #E1062C;
-  border-left: 8px solid #FF1E42;
-  border-radius: 18px;
-  padding: 1.2rem 1.35rem;
-  margin-bottom: 1.1rem;
-  box-shadow: 0 10px 28px rgba(0,0,0,0.7), 0 0 20px rgba(225,6,44,0.28);
-}
 .user-bar {
   background: rgba(20,20,30,0.96);
   border: 2.5px solid #E1062C;
@@ -833,18 +851,6 @@ div[data-baseweb='base-input'] button path {
   letter-spacing: 2px;
   white-space: nowrap;
 }
-.score-vs {
-  font-family: 'Orbitron', sans-serif;
-  background: #181822;
-  color: #FFFFFF !important;
-  border: 2px solid #E1062C;
-  padding: 0.32rem 0.8rem;
-  border-radius: 12px;
-  font-size: 0.92rem;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  white-space: nowrap;
-}
 .match-scorers-inline {
   margin-top: 0.7rem;
   padding-top: 0.55rem;
@@ -900,6 +906,40 @@ div[data-baseweb='base-input'] button path {
   font-weight: 700;
 }
 
+/* BANNER PUBLICITARIO FIJO ABAJO */
+.sticky-ad-bar {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  z-index: 999999 !important;
+  background: #060813 !important;
+  border-top: 2.5px solid #E1062C !important;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.88), 0 -2px 16px rgba(225, 6, 44, 0.35) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px 10px !important;
+  box-sizing: border-box !important;
+}
+.sticky-ad-bar img {
+  max-height: 58px !important;
+  max-width: 100% !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+  display: block !important;
+  border-radius: 6px !important;
+}
+.sticky-ad-fallback {
+  min-height: 46px !important;
+  font-family: 'Rajdhani', sans-serif !important;
+  font-size: 0.98rem !important;
+  font-weight: 700 !important;
+  color: #FFFFFF !important;
+}
+
 [data-testid='stExpander'] {
   background-color: #111119 !important;
   border: 2px solid #E1062C !important;
@@ -948,6 +988,7 @@ div.stButton > button[kind='primary'] * {
 @media (max-width: 768px) {
   .block-container {
     padding-top: 0.75rem !important;
+    padding-bottom: 5.2rem !important;
     padding-left: 0.65rem !important;
     padding-right: 0.65rem !important;
   }
@@ -1008,6 +1049,9 @@ div.stButton > button[kind='primary'] * {
   .day-header {
     font-size: 0.88rem !important;
     letter-spacing: 0.8px !important;
+  }
+  .sticky-ad-bar img {
+    max-height: 52px !important;
   }
 }
 </style>
@@ -1112,206 +1156,195 @@ def sumar_gol_lado(partido_id: int, lado: str, nombre_anotador: str = ""):
     c.close()
 
 
-if not usr:
-    st.markdown(
-        '<div class="gate-box">'
-        "<b>🔐 Acceso restringido a usuarios registrados</b><br>"
-        "Regístrate o inicia sesión para ver los partidos de la semana, equipos y marcadores en directo. "
-        "Si entras desde tu móvil, tu sesión quedará guardada para no tener que escribir tus datos cada vez."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-    tab_reg, tab_login = st.tabs(
-        ["📝 Registrarse (Nuevo Usuario)", "🔑 Iniciar Sesión"]
-    )
-
-    with tab_reg:
-        r_nombre = st.text_input(
-            "Nombre y Apellidos *",
-            placeholder="Ej: Roberto García López",
-            key="reg_nom",
+if usr:
+    if es_admin:
+        c_u1, c_adm_btn, c_u2 = st.columns([3.2, 1.3, 1])
+        with c_u1:
+            st.markdown(
+                f'<div class="user-bar">👑 ADMINISTRADOR · <b>{usr["nombre_apellidos"]}</b> · <span style="color:#FF6B85;">{usr["detalle_vinculo"]}</span></div>',
+                unsafe_allow_html=True,
+            )
+        with c_adm_btn:
+            etiqueta_adm = (
+                "✖️ Cerrar Admin"
+                if st.session_state.get("menu_admin_abierto")
+                else "👑 Administrador"
+            )
+            if st.button(
+                etiqueta_adm,
+                key="btn_toggle_admin_top",
+                type="primary",
+                use_container_width=True,
+            ):
+                st.session_state["menu_admin_abierto"] = not st.session_state.get(
+                    "menu_admin_abierto", False
+                )
+                st.rerun()
+        with c_u2:
+            if st.button("🚪 Cerrar sesión", use_container_width=True):
+                cerrar_sesion_persistente()
+                st.session_state["usuario_activo"] = None
+                st.session_state["gol_pendiente_nota"] = None
+                st.session_state["menu_admin_abierto"] = False
+                st.rerun()
+    else:
+        c_u1, c_u2 = st.columns([4, 1])
+        with c_u1:
+            st.markdown(
+                f'<div class="user-bar">👤 {usr["rol"]} · <b>{usr["nombre_apellidos"]}</b> · <span style="color:#FF6B85;">{usr["detalle_vinculo"]}</span></div>',
+                unsafe_allow_html=True,
+            )
+        with c_u2:
+            if st.button("🚪 Cerrar sesión", use_container_width=True):
+                cerrar_sesion_persistente()
+                st.session_state["usuario_activo"] = None
+                st.session_state["gol_pendiente_nota"] = None
+                st.rerun()
+else:
+    with st.expander("🔑 Registrarse / Iniciar sesión (opcional — se recuerda en tu móvil)"):
+        tab_reg, tab_login = st.tabs(
+            ["📝 Registrarse", "🔑 Iniciar Sesión"]
         )
-        r_user = st.text_input(
-            "Usuario: Correo electrónico o teléfono móvil *",
-            placeholder="Ej: roberto@email.com o 600123456",
-            key="reg_usr",
-        )
-        c_p1, c_p2 = st.columns(2)
-        with c_p1:
-            r_pass1 = st.text_input("Contraseña *", type="password", key="reg_p1")
-        with c_p2:
-            r_pass2 = st.text_input(
-                "Confirmar contraseña *", type="password", key="reg_p2"
+
+        with tab_reg:
+            r_nombre = st.text_input(
+                "Nombre y Apellidos *",
+                placeholder="Ej: Roberto García López",
+                key="reg_nom",
+            )
+            r_user = st.text_input(
+                "Usuario: Correo electrónico o teléfono móvil *",
+                placeholder="Ej: roberto@email.com o 600123456",
+                key="reg_usr",
+            )
+            c_p1, c_p2 = st.columns(2)
+            with c_p1:
+                r_pass1 = st.text_input("Contraseña *", type="password", key="reg_p1")
+            with c_p2:
+                r_pass2 = st.text_input(
+                    "Confirmar contraseña *", type="password", key="reg_p2"
+                )
+
+            r_rol = st.radio(
+                "¿Cuál es tu vínculo con el club? *",
+                [
+                    "Padre / Madre / Familiar",
+                    "Jugador / Jugadora",
+                    "Entrenador / Cuerpo Técnico",
+                ],
+                horizontal=True,
+                key="reg_rol",
             )
 
-        r_rol = st.radio(
-            "¿Cuál es tu vínculo con el club? *",
-            [
-                "Padre / Madre / Familiar",
-                "Jugador / Jugadora",
-                "Entrenador / Cuerpo Técnico",
-            ],
-            horizontal=True,
-            key="reg_rol",
-        )
-
-        detalle_final = ""
-        r_jugador = ""
-        clubs_unicos = sorted(
-            list(dict.fromkeys([e["entidad"] for e in equipos if e.get("entidad")]))
-        )
-
-        if r_rol == "Padre / Madre / Familiar":
-            r_jugador = st.text_input(
-                "Nombre y apellidos del jugador/a *",
-                placeholder="Ej: Marc García",
-                key="reg_jug",
-            )
-            detalle_final = f"Familiar de: {r_jugador.strip()}"
-        else:
-            etiqueta_rol_corto = (
-                "Jugador/a" if r_rol == "Jugador / Jugadora" else "Entrenador"
-            )
-            club_sel = st.selectbox(
-                "1. Selecciona el Club *",
-                clubs_unicos,
-                key="reg_club",
-            )
-            eqs_club = [e for e in equipos if e.get("entidad") == club_sel]
-            cats_club = ordenar_categorias(
-                [e.get("categoria", "") for e in eqs_club if e.get("categoria")]
-            )
-            cat_sel = st.selectbox(
-                "2. Selecciona la Categoría *",
-                cats_club,
-                key="reg_cat",
-            )
-            eqs_filtrados = [
-                e
-                for e in eqs_club
-                if _normalizar_cat(e.get("categoria", "")) == cat_sel
-            ]
-            eq_sel = st.selectbox(
-                "3. Selecciona el Equipo *",
-                eqs_filtrados,
-                format_func=lambda e: f"{e['nombre']} ({e['division']})",
-                key="reg_eq",
-            )
-            detalle_final = (
-                f"{etiqueta_rol_corto} · {club_sel} · {cat_sel} · "
-                f"{eq_sel['nombre']} ({eq_sel['division']})"
+            detalle_final = ""
+            r_jugador = ""
+            clubs_unicos = sorted(
+                list(dict.fromkeys([e["entidad"] for e in equipos if e.get("entidad")]))
             )
 
-        if st.button("Crear Cuenta y Entrar", type="primary", use_container_width=True):
-            if not r_nombre.strip() or not r_user.strip() or not r_pass1.strip():
-                st.warning("Por favor, rellena todos los campos obligatorios (*).")
-            elif r_pass1 != r_pass2:
-                st.error("Las contraseñas no coinciden. Revísalas.")
-            elif len(r_pass1.strip()) < 4:
-                st.warning("La contraseña debe tener al menos 4 caracteres.")
-            elif r_rol == "Padre / Madre / Familiar" and not r_jugador.strip():
-                st.warning("Indica el nombre del jugador/a del que eres familiar.")
-            elif r_user.strip().lower() == ADMIN_EMAIL.lower():
-                st.error("Ese correo está reservado para el administrador.")
+            if r_rol == "Padre / Madre / Familiar":
+                r_jugador = st.text_input(
+                    "Nombre y apellidos del jugador/a *",
+                    placeholder="Ej: Marc García",
+                    key="reg_jug",
+                )
+                detalle_final = f"Familiar de: {r_jugador.strip()}"
             else:
-                existe = conn.execute(
-                    "SELECT id FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
-                    (r_user.strip(),),
-                ).fetchone()
-                if existe:
-                    st.error(
-                        "Ese correo electrónico o teléfono móvil ya está registrado. Ve a Iniciar Sesión."
-                    )
+                etiqueta_rol_corto = (
+                    "Jugador/a" if r_rol == "Jugador / Jugadora" else "Entrenador"
+                )
+                club_sel = st.selectbox(
+                    "1. Selecciona el Club *",
+                    clubs_unicos,
+                    key="reg_club",
+                )
+                eqs_club = [e for e in equipos if e.get("entidad") == club_sel]
+                cats_club = ordenar_categorias(
+                    [e.get("categoria", "") for e in eqs_club if e.get("categoria")]
+                )
+                cat_sel = st.selectbox(
+                    "2. Selecciona la Categoría *",
+                    cats_club,
+                    key="reg_cat",
+                )
+                eqs_filtrados = [
+                    e
+                    for e in eqs_club
+                    if _normalizar_cat(e.get("categoria", "")) == cat_sel
+                ]
+                eq_sel = st.selectbox(
+                    "3. Selecciona el Equipo *",
+                    eqs_filtrados,
+                    format_func=lambda e: f"{e['nombre']} ({e['division']})",
+                    key="reg_eq",
+                )
+                detalle_final = (
+                    f"{etiqueta_rol_corto} · {club_sel} · {cat_sel} · "
+                    f"{eq_sel['nombre']} ({eq_sel['division']})"
+                )
+
+            if st.button("Crear Cuenta y Guardar Sesión", type="primary", use_container_width=True):
+                if not r_nombre.strip() or not r_user.strip() or not r_pass1.strip():
+                    st.warning("Por favor, rellena todos los campos obligatorios (*).")
+                elif r_pass1 != r_pass2:
+                    st.error("Las contraseñas no coinciden. Revísalas.")
+                elif len(r_pass1.strip()) < 4:
+                    st.warning("La contraseña debe tener al menos 4 caracteres.")
+                elif r_rol == "Padre / Madre / Familiar" and not r_jugador.strip():
+                    st.warning("Indica el nombre del jugador/a del que eres familiar.")
+                elif r_user.strip().lower() == ADMIN_EMAIL.lower():
+                    st.error("Ese correo está reservado para el administrador.")
                 else:
-                    ahora_reg = ahora_club().strftime("%Y-%m-%d %H:%M")
-                    conn.execute(
-                        "INSERT INTO usuarios_club (nombre_apellidos, usuario, password_hash, rol, detalle_vinculo, fecha_registro, ultimo_acceso) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        (
-                            r_nombre.strip(),
-                            r_user.strip(),
-                            hash_pass(r_pass1),
-                            r_rol,
-                            detalle_final,
-                            ahora_reg,
-                            ahora_reg,
-                        ),
-                    )
-                    conn.commit()
-                    nuevo_u = conn.execute(
-                        "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
+                    existe = conn.execute(
+                        "SELECT id FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
                         (r_user.strip(),),
                     ).fetchone()
-                    st.session_state["usuario_activo"] = nuevo_u
-                    crear_sesion_persistente(nuevo_u["id"])
-                    st.rerun()
+                    if existe:
+                        st.error(
+                            "Ese correo electrónico o teléfono móvil ya está registrado. Ve a Iniciar Sesión."
+                        )
+                    else:
+                        ahora_reg = ahora_club().strftime("%Y-%m-%d %H:%M")
+                        conn.execute(
+                            "INSERT INTO usuarios_club (nombre_apellidos, usuario, password_hash, rol, detalle_vinculo, fecha_registro, ultimo_acceso) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            (
+                                r_nombre.strip(),
+                                r_user.strip(),
+                                hash_pass(r_pass1),
+                                r_rol,
+                                detalle_final,
+                                ahora_reg,
+                                ahora_reg,
+                            ),
+                        )
+                        conn.commit()
+                        nuevo_u = conn.execute(
+                            "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
+                            (r_user.strip(),),
+                        ).fetchone()
+                        st.session_state["usuario_activo"] = nuevo_u
+                        crear_sesion_persistente(nuevo_u["id"])
+                        st.rerun()
 
-    with tab_login:
-        u_log = st.text_input(
-            "Usuario (Correo electrónico o teléfono móvil)", key="log_user"
-        )
-        p_log = st.text_input("Contraseña", type="password", key="log_pass")
-        if st.button("Entrar", type="primary", use_container_width=True):
-            if not u_log.strip() or not p_log.strip():
-                st.warning("Introduce tu usuario y contraseña.")
-            else:
-                row_u = conn.execute(
-                    "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?) AND password_hash = ?",
-                    (u_log.strip(), hash_pass(p_log)),
-                ).fetchone()
-                if row_u:
-                    st.session_state["usuario_activo"] = row_u
-                    crear_sesion_persistente(row_u["id"])
-                    st.rerun()
-                else:
-                    st.error("Usuario o contraseña incorrectos.")
-
-    conn.close()
-    st.stop()
-
-
-if es_admin:
-    c_u1, c_adm_btn, c_u2 = st.columns([3.2, 1.3, 1])
-    with c_u1:
-        st.markdown(
-            f'<div class="user-bar">👑 ADMINISTRADOR · <b>{usr["nombre_apellidos"]}</b> · <span style="color:#FF6B85;">{usr["detalle_vinculo"]}</span></div>',
-            unsafe_allow_html=True,
-        )
-    with c_adm_btn:
-        etiqueta_adm = (
-            "✖️ Cerrar Admin"
-            if st.session_state.get("menu_admin_abierto")
-            else "👑 Administrador"
-        )
-        if st.button(
-            etiqueta_adm,
-            key="btn_toggle_admin_top",
-            type="primary",
-            use_container_width=True,
-        ):
-            st.session_state["menu_admin_abierto"] = not st.session_state.get(
-                "menu_admin_abierto", False
+        with tab_login:
+            u_log = st.text_input(
+                "Usuario (Correo electrónico o teléfono móvil)", key="log_user"
             )
-            st.rerun()
-    with c_u2:
-        if st.button("🚪 Cerrar sesión", use_container_width=True):
-            cerrar_sesion_persistente()
-            st.session_state["usuario_activo"] = None
-            st.session_state["gol_pendiente_nota"] = None
-            st.session_state["menu_admin_abierto"] = False
-            st.rerun()
-else:
-    c_u1, c_u2 = st.columns([4, 1])
-    with c_u1:
-        st.markdown(
-            f'<div class="user-bar">👤 {usr["rol"]} · <b>{usr["nombre_apellidos"]}</b> · <span style="color:#FF6B85;">{usr["detalle_vinculo"]}</span></div>',
-            unsafe_allow_html=True,
-        )
-    with c_u2:
-        if st.button("🚪 Cerrar sesión", use_container_width=True):
-            cerrar_sesion_persistente()
-            st.session_state["usuario_activo"] = None
-            st.session_state["gol_pendiente_nota"] = None
-            st.rerun()
+            p_log = st.text_input("Contraseña", type="password", key="log_pass")
+            if st.button("Entrar", type="primary", use_container_width=True):
+                if not u_log.strip() or not p_log.strip():
+                    st.warning("Introduce tu usuario y contraseña.")
+                else:
+                    row_u = conn.execute(
+                        "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?) AND password_hash = ?",
+                        (u_log.strip(), hash_pass(p_log)),
+                    ).fetchone()
+                    if row_u:
+                        st.session_state["usuario_activo"] = row_u
+                        crear_sesion_persistente(row_u["id"])
+                        st.rerun()
+                    else:
+                        st.error("Usuario o contraseña incorrectos.")
 
 
 def confirmar_y_cerrar_partido(partido_id, gl_final=None, gv_final=None):
@@ -1387,7 +1420,7 @@ def render_menu_administrador():
                     f"📩 #{pr['id']} · {pr['equipo_nombre']} vs {pr['rival']} ({pr['fecha']}) — Por {pr['autor_nombre']} ({pr['autor_rol']})"
                 ):
                     st.markdown(
-                        f"**Marcador actual en vivo:** {pr['goles_local'] if pr['goles_local'] is not None else '-'} - {pr['goles_visitante'] if pr['goles_visitante'] is not None else '-'} · "
+                        f"**Marcador actual en vivo:** {pr['goles_local'] if pr['goles_local'] is not None else 0} - {pr['goles_visitante'] if pr['goles_visitante'] is not None else 0} · "
                         f"**Marcador enviado:** **{pr['goles_local_prop']} - {pr['goles_visitante_prop']}**"
                     )
                     if pr["goleador_nombre"]:
@@ -1482,21 +1515,21 @@ def render_menu_administrador():
                 cb_1, cb_2, cb_3 = st.columns(3)
                 with cb_1:
                     ed_gl = st.number_input(
-                        "Goles Local (-1 = Sin jugar)",
-                        min_value=-1,
+                        "Goles Local",
+                        min_value=0,
                         max_value=99,
                         value=int(p_adm["goles_local"])
                         if p_adm["goles_local"] is not None
-                        else -1,
+                        else 0,
                     )
                 with cb_2:
                     ed_gv = st.number_input(
-                        "Goles Visitante (-1 = Sin jugar)",
-                        min_value=-1,
+                        "Goles Visitante",
+                        min_value=0,
                         max_value=99,
                         value=int(p_adm["goles_visitante"])
                         if p_adm["goles_visitante"] is not None
-                        else -1,
+                        else 0,
                     )
                 with cb_3:
                     ed_cerrado = st.selectbox(
@@ -1512,14 +1545,14 @@ def render_menu_administrador():
                     type="primary",
                     use_container_width=True,
                 ):
-                    val_gl = None if ed_gl < 0 else int(ed_gl)
-                    val_gv = None if ed_gv < 0 else int(ed_gv)
+                    val_gl = int(ed_gl)
+                    val_gv = int(ed_gv)
                     val_est = (
                         "Cerrado"
                         if ed_cerrado
                         else (
                             "Jugado"
-                            if (val_gl is not None and val_gv is not None)
+                            if (val_gl > 0 or val_gv > 0)
                             else "Pendiente"
                         )
                     )
@@ -1568,7 +1601,7 @@ def render_menu_administrador():
                     use_container_width=True,
                 ):
                     conn.execute(
-                        "UPDATE partidos SET cerrado = 0, estado = CASE WHEN goles_local IS NOT NULL OR goles_visitante IS NOT NULL THEN 'Jugado' ELSE 'Pendiente' END WHERE fecha = ?",
+                        "UPDATE partidos SET cerrado = 0, estado = CASE WHEN COALESCE(goles_local,0) > 0 OR COALESCE(goles_visitante,0) > 0 THEN 'Jugado' ELSE 'Pendiente' END WHERE fecha = ?",
                         (f_masiva.strip(),),
                     )
                     conn.commit()
@@ -1625,9 +1658,7 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, prefijo_key):
 
     gl = p["goles_local"] if p["goles_local"] is not None else 0
     gv = p["goles_visitante"] if p["goles_visitante"] is not None else 0
-    tiene_resultado = (p["goles_local"] is not None) or (
-        p["goles_visitante"] is not None
-    )
+    ha_cambiado_marcador = (gl > 0) or (gv > 0) or (p.get("estado") == "Jugado")
     esta_cerrado = bool(p.get("cerrado", 0))
 
     if p["condicion"] == "Local":
@@ -1637,16 +1668,12 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, prefijo_key):
         local_html = f'<span class="team-rival">{p["rival"]}</span>'
         visit_html = f'<span class="team-ours">🔴⚫ {nombre_equipo_corto}</span>'
 
-    score_html = (
-        f'<div class="score-pill">{gl} - {gv}</div>'
-        if tiene_resultado
-        else '<div class="score-vs">VS</div>'
-    )
+    score_html = f'<div class="score-pill">{gl} - {gv}</div>'
 
     hora_txt = f" · ⏰ {p['hora']}" if p["hora"] else ""
     if esta_cerrado:
         badge = '<span class="badge-closed">🔒 CERRADO · OFICIAL</span>'
-    elif tiene_resultado:
+    elif ha_cambiado_marcador:
         badge = '<span class="badge-prov">⚡ EN VIVO</span>'
     else:
         badge = ""
@@ -1828,9 +1855,9 @@ with tab_semana:
             and p["entidad"] != filtro_ent_sem
         ):
             continue
-        tiene_res = (p["goles_local"] is not None) or (
-            p["goles_visitante"] is not None
-        )
+        gl_p = p["goles_local"] if p["goles_local"] is not None else 0
+        gv_p = p["goles_visitante"] if p["goles_visitante"] is not None else 0
+        tiene_res = (gl_p > 0) or (gv_p > 0) or (p.get("estado") == "Jugado")
         if solo_hoy == "Con marcador" and not tiene_res:
             continue
         if solo_hoy == "Pendientes" and tiene_res:
@@ -1926,5 +1953,7 @@ with tab_goleadores:
                 st.markdown(f"{medalla} {a['nombre_anotador']}")
             with col_g:
                 st.markdown(f"{goles_a} gol{'es' if goles_a != 1 else ''}")
+
+st.markdown(get_ad_banner_html(), unsafe_allow_html=True)
 
 conn.close()
