@@ -418,7 +418,7 @@ div[data-baseweb='select'] svg {
   fill: #FFFFFF !important;
 }
 div[data-baseweb='select'] > div {
-  border: 1px solid rgba(225,6,44,0.75) !important;
+  border: 2px solid #E1062C !important;
   border-radius: 12px !important;
 }
 
@@ -436,7 +436,7 @@ div[data-baseweb='base-input'],
 div[data-baseweb='input'] > div,
 div[data-baseweb='base-input'] > div {
   background-color: #13131C !important;
-  border-color: rgba(225,6,44,0.75) !important;
+  border-color: #E1062C !important;
   border-radius: 12px !important;
   color: #FFFFFF !important;
 }
@@ -490,11 +490,11 @@ div[data-baseweb='base-input'] button path {
 }
 
 .hero-banner {
-  background: linear-gradient(135deg, rgba(225,6,44,0.28) 0%, rgba(16,16,24,0.92) 48%, rgba(8,8,12,0.98) 100%);
+  background: linear-gradient(135deg, rgba(225,6,44,0.34) 0%, rgba(16,16,24,0.95) 48%, rgba(8,8,12,0.99) 100%);
   padding: 1.4rem 1.75rem;
   border-radius: 22px;
-  border: 1px solid rgba(225,6,44,0.65);
-  box-shadow: 0 0 40px rgba(225,6,44,0.28);
+  border: 2.5px solid #E1062C;
+  box-shadow: 0 0 40px rgba(225,6,44,0.38);
   display: flex;
   align-items: center;
   gap: 1.4rem;
@@ -506,8 +506,8 @@ div[data-baseweb='base-input'] button path {
   background: linear-gradient(145deg, #1A1A24, #0D0D12);
   padding: 8px;
   border-radius: 18px;
-  border: 2px solid #E1062C;
-  box-shadow: 0 0 25px rgba(225,6,44,0.65);
+  border: 2.5px solid #E1062C;
+  box-shadow: 0 0 25px rgba(225,6,44,0.75);
   flex-shrink: 0;
 }
 .crest-img {
@@ -559,9 +559,9 @@ div[data-baseweb='base-input'] button path {
 }
 .test-sign {
   font-family: 'Orbitron', sans-serif;
-  background: linear-gradient(90deg, rgba(225,6,44,0.34) 0%, rgba(26,12,18,0.95) 50%, rgba(225,6,44,0.34) 100%);
-  border: 1.5px solid #E1062C;
-  box-shadow: 0 0 22px rgba(225,6,44,0.38);
+  background: linear-gradient(90deg, rgba(225,6,44,0.42) 0%, rgba(26,12,18,0.96) 50%, rgba(225,6,44,0.42) 100%);
+  border: 2.5px solid #E1062C;
+  box-shadow: 0 0 24px rgba(225,6,44,0.48);
   border-radius: 14px;
   padding: 0.65rem 1.1rem;
   margin-bottom: 0.9rem;
@@ -573,17 +573,18 @@ div[data-baseweb='base-input'] button path {
   color: #FFFFFF !important;
 }
 .install-box {
-  background: rgba(225,6,44,0.14);
-  border: 1px solid rgba(225,6,44,0.65);
+  background: rgba(225,6,44,0.18);
+  border: 2.5px solid #E1062C;
   border-radius: 16px;
   padding: 0.9rem 1.1rem;
   margin-bottom: 1.15rem;
   font-size: 0.9rem;
   line-height: 1.45;
+  box-shadow: 0 6px 20px rgba(225,6,44,0.22);
 }
 .user-bar {
-  background: rgba(20,20,30,0.95);
-  border: 1px solid rgba(225,6,44,0.55);
+  background: rgba(20,20,30,0.96);
+  border: 2.5px solid #E1062C;
   border-radius: 14px;
   padding: 0.65rem 1rem;
   margin-bottom: 1rem;
@@ -597,7 +598,7 @@ div[data-baseweb='base-input'] button path {
   background-color: #101018 !important;
   padding: 6px;
   border-radius: 16px;
-  border: 1px solid rgba(225,6,44,0.45);
+  border: 2px solid #E1062C;
   flex-wrap: wrap !important;
 }
 .stTabs [data-baseweb='tab'] {
@@ -614,7 +615,7 @@ div[data-baseweb='base-input'] button path {
 .stTabs [aria-selected='true'] {
   background: linear-gradient(90deg, #E1062C 0%, #99031D 100%) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 0 20px rgba(225,6,44,0.55);
+  box-shadow: 0 0 20px rgba(225,6,44,0.65);
 }
 
 .day-header {
@@ -624,20 +625,24 @@ div[data-baseweb='base-input'] button path {
   color: #FFFFFF !important;
   text-transform: uppercase;
   letter-spacing: 1.2px;
-  margin: 1.35rem 0 0.7rem 0;
-  padding: 0.45rem 0.9rem;
-  border-left: 4px solid #E1062C;
-  background: linear-gradient(90deg, rgba(225,6,44,0.24) 0%, rgba(19,19,28,0.4) 65%, transparent 100%);
-  border-radius: 0 10px 10px 0;
+  margin: 1.5rem 0 0.8rem 0;
+  padding: 0.5rem 0.95rem;
+  border-top: 2px solid #E1062C;
+  border-right: 2px solid #E1062C;
+  border-bottom: 2px solid #E1062C;
+  border-left: 8px solid #FF1E42;
+  background: linear-gradient(90deg, rgba(225,6,44,0.34) 0%, rgba(22,10,16,0.88) 70%, rgba(16,16,24,0.6) 100%);
+  border-radius: 0 12px 12px 0;
+  box-shadow: 0 4px 16px rgba(225,6,44,0.25);
 }
 .match-card {
-  background: linear-gradient(145deg, rgba(22,22,32,0.95) 0%, rgba(12,12,18,0.98) 100%);
-  border: 1px solid rgba(255,255,255,0.14);
-  border-left: 5px solid #E1062C;
+  background: linear-gradient(145deg, rgba(26,14,20,0.97) 0%, rgba(12,12,18,0.99) 100%);
+  border: 2.5px solid #E1062C;
+  border-left: 8px solid #FF1E42;
   border-radius: 16px;
-  padding: 0.95rem 1.15rem;
-  margin-bottom: 0.5rem;
-  box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+  padding: 0.95rem 1.15rem 0.75rem 1.15rem;
+  margin-bottom: 1.05rem;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.72), 0 0 18px rgba(225,6,44,0.28);
 }
 .match-meta {
   font-size: 0.8rem;
@@ -674,8 +679,8 @@ div[data-baseweb='base-input'] button path {
   font-family: 'Orbitron', sans-serif;
   background: #060609;
   color: #FFFFFF !important;
-  border: 1px solid #E1062C;
-  box-shadow: 0 0 18px rgba(225,6,44,0.45);
+  border: 2px solid #FF1E42;
+  box-shadow: 0 0 18px rgba(225,6,44,0.55);
   padding: 0.32rem 0.95rem;
   border-radius: 12px;
   font-size: 1.28rem;
@@ -688,7 +693,7 @@ div[data-baseweb='base-input'] button path {
   font-family: 'Orbitron', sans-serif;
   background: #181822;
   color: #FFFFFF !important;
-  border: 1px solid rgba(255,255,255,0.25);
+  border: 2px solid #E1062C;
   padding: 0.32rem 0.85rem;
   border-radius: 12px;
   font-size: 0.95rem;
@@ -697,10 +702,35 @@ div[data-baseweb='base-input'] button path {
   white-space: nowrap;
   flex-shrink: 0;
 }
+.match-footer-bar {
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 2px solid rgba(225,6,44,0.55);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.match-scorers-inline {
+  font-size: 0.82rem;
+  color: #E5E7EB !important;
+  line-height: 1.35;
+}
+.inline-panel-box {
+  background: rgba(20, 12, 17, 0.98);
+  border: 2.5px solid #E1062C;
+  border-left: 8px solid #FF1E42;
+  border-radius: 14px;
+  padding: 0.9rem 1.05rem;
+  margin-top: 0.45rem;
+  margin-bottom: 1.1rem;
+  box-shadow: 0 8px 24px rgba(225,6,44,0.3);
+}
 .badge-live {
   background: rgba(225,6,44,0.35);
   color: #FFFFFF !important;
-  border: 1px solid #E1062C;
+  border: 1.5px solid #FF1E42;
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 0.7rem;
@@ -709,7 +739,7 @@ div[data-baseweb='base-input'] button path {
 .badge-prov {
   background: rgba(37,99,235,0.38);
   color: #FFFFFF !important;
-  border: 1px solid #60A5FA;
+  border: 1.5px solid #60A5FA;
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 0.7rem;
@@ -718,16 +748,16 @@ div[data-baseweb='base-input'] button path {
 .badge-closed {
   background: rgba(22,163,74,0.38);
   color: #FFFFFF !important;
-  border: 1px solid #22C55E;
+  border: 1.5px solid #22C55E;
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 800;
 }
 .badge-div {
-  background: rgba(225,6,44,0.28);
+  background: rgba(225,6,44,0.32);
   color: #FFFFFF !important;
-  border: 1px solid rgba(225,6,44,0.65);
+  border: 1.5px solid #E1062C;
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 0.72rem;
@@ -736,7 +766,7 @@ div[data-baseweb='base-input'] button path {
 
 [data-testid='stExpander'] {
   background-color: #111119 !important;
-  border: 1px solid rgba(225,6,44,0.45) !important;
+  border: 2px solid #E1062C !important;
   border-radius: 12px !important;
   margin-bottom: 0.9rem !important;
 }
@@ -756,7 +786,7 @@ div[data-testid='stDownloadButton'] > button * {
   -webkit-text-fill-color: #FFFFFF !important;
   border-radius: 10px !important;
   font-weight: 700 !important;
-  border: 1px solid rgba(225,6,44,0.65) !important;
+  border: 2px solid #E1062C !important;
 }
 
 button[kind='primary'],
@@ -764,9 +794,9 @@ div[data-testid='stBaseButton-primary'] button,
 div.stButton > button[kind='primary'] {
   background: linear-gradient(90deg, #E1062C 0%, #A3031F 100%) !important;
   background-color: #E1062C !important;
-  border: none !important;
+  border: 2px solid #FF2A4E !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 16px rgba(225,6,44,0.5) !important;
+  box-shadow: 0 4px 16px rgba(225,6,44,0.55) !important;
 }
 
 button[kind='primary'] *,
@@ -813,6 +843,11 @@ div.stButton > button[kind='primary'] * {
     font-size: 0.84rem !important;
     letter-spacing: 1.4px !important;
     padding: 0.55rem 0.75rem !important;
+  }
+  .match-card {
+    border-width: 2.5px !important;
+    border-left-width: 7px !important;
+    margin-bottom: 1.15rem !important;
   }
   .stTabs [data-baseweb='tab'] {
     padding: 8px 10px !important;
@@ -875,6 +910,9 @@ if not equipos:
 if "usuario_activo" not in st.session_state:
     st.session_state["usuario_activo"] = None
 
+if "partido_abierto_key" not in st.session_state:
+    st.session_state["partido_abierto_key"] = None
+
 usr = st.session_state["usuario_activo"]
 es_admin = bool(usr) and (
     (usr["rol"] == "Administrador")
@@ -892,6 +930,7 @@ if usr:
     with c_u2:
         if st.button("🚪 Cerrar sesión", use_container_width=True):
             st.session_state["usuario_activo"] = None
+            st.session_state["partido_abierto_key"] = None
             st.rerun()
 else:
     with st.expander("📝 Registrarse o Iniciar Sesión"):
@@ -1397,15 +1436,12 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
         if "division" in p and p["division"]
         else ""
     )
-    st.markdown(
-        f'<div class="match-card"><div class="match-meta">{div_badge} <span>{p["jornada"]} · 📅 {p["fecha"]}{hora_txt} · 📍 {p["campo"]}</span> {badge}</div><div class="scoreboard"><div class="team-box-left">{local_html}</div>{score_html}<div class="team-box-right">{visit_html}</div></div></div>',
-        unsafe_allow_html=True,
-    )
 
     goles_este = conn.execute(
         "SELECT gp.jugador_id, gp.cantidad, j.nombre FROM goles_partido gp JOIN jugadores j ON j.id = gp.jugador_id WHERE gp.partido_id = ? AND gp.cantidad > 0 ORDER BY j.nombre",
         (p["id"],),
     ).fetchall()
+    goles_html = ""
     if goles_este:
         lista_aut = [
             f"⚽ {g['nombre']} ({g['cantidad']})"
@@ -1414,139 +1450,118 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
             for g in goles_este
         ]
         etiqueta_goles = (
-            "Goleadores confirmados Penya Arrabal"
-            if esta_cerrado
-            else "Goleadores (provisional en vivo)"
+            "Confirmados" if esta_cerrado else "En vivo"
         )
-        st.caption(f"{etiqueta_goles}: {', '.join(lista_aut)}")
+        goles_html = (
+            f'<div class="match-scorers-inline"><b>{etiqueta_goles}:</b> '
+            + ", ".join(lista_aut)
+            + "</div>"
+        )
 
-    if esta_cerrado and not es_admin:
+    st.markdown(
+        f'<div class="match-card"><div class="match-meta">{div_badge} <span>{p["jornada"]} · 📅 {p["fecha"]}{hora_txt} · 📍 {p["campo"]}</span> {badge}</div><div class="scoreboard"><div class="team-box-left">{local_html}</div>{score_html}<div class="team-box-right">{visit_html}</div></div>{goles_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+    clave_panel = f"{prefijo_key}_{p['id']}"
+    esta_abierto = st.session_state.get("partido_abierto_key") == clave_panel
+
+    puede_editar = es_admin or (not esta_cerrado)
+    if puede_editar:
+        b_col1, b_col2 = st.columns([1.4, 2.6])
+        with b_col1:
+            etiqueta_btn = (
+                "✖️ Cerrar panel"
+                if esta_abierto
+                else "⚽ Actualizar goles"
+            )
+            if st.button(
+                etiqueta_btn,
+                key=f"btn_toggle_{clave_panel}",
+                use_container_width=True,
+            ):
+                st.session_state["partido_abierto_key"] = (
+                    None if esta_abierto else clave_panel
+                )
+                st.rerun()
+        with b_col2:
+            if esta_cerrado and not es_admin:
+                st.caption(
+                    "🔒 Partido cerrado y confirmado por el administrador."
+                )
+    else:
         st.caption(
             "🔒 Partido cerrado y confirmado por el administrador. Ya no admite cambios."
         )
         return
+
+    if not esta_abierto:
+        return
+
+    st.markdown('<div class="inline-panel-box">', unsafe_allow_html=True)
 
     if not es_admin:
         autor_id = usr["id"] if usr else None
         autor_nom = usr["nombre_apellidos"] if usr else "Invitado / Público"
         autor_rol = usr["rol"] if usr else "Público"
 
-        titulo_exp = (
-            f"⚽ Actualizar goles · {nombre_equipo_corto} vs {p['rival']}"
+        st.caption(
+            "Los cambios se muestran al momento en tiempo real hasta que el administrador revise el acta y cierre el partido."
         )
-        with st.expander(titulo_exp):
-            st.caption(
-                "Los cambios se muestran al momento en tiempo real hasta que el administrador revise el acta y cierre el partido."
+        with st.form(f"form_prop_{clave_panel}"):
+            c1, c2 = st.columns(2)
+            with c1:
+                gl_p = st.number_input(
+                    "Goles Local",
+                    min_value=0,
+                    max_value=99,
+                    value=int(gl),
+                )
+            with c2:
+                gv_p = st.number_input(
+                    "Goles Visitante",
+                    min_value=0,
+                    max_value=99,
+                    value=int(gv),
+                )
+            c3, c4 = st.columns([1.6, 0.8])
+            with c3:
+                opciones_jug = [
+                    {"id": None, "nombre": "(Sin goleador / solo marcador)"}
+                ] + list(jugadores)
+                jug_p = st.selectbox(
+                    "Goleador Penya Arrabal",
+                    opciones_jug,
+                    format_func=lambda j: j["nombre"],
+                )
+            with c4:
+                goles_n_p = st.number_input(
+                    "Goles a sumar del jugador", min_value=0, max_value=20, value=1
+                )
+            nota_p = st.text_input(
+                "Observación opcional (ej: minuto, incidencia o aclaración)",
+                placeholder="Opcional",
             )
-            with st.form(f"form_prop_{prefijo_key}_{p['id']}"):
-                c1, c2 = st.columns(2)
-                with c1:
-                    gl_p = st.number_input(
-                        "Goles Local",
-                        min_value=0,
-                        max_value=99,
-                        value=int(gl),
-                    )
-                with c2:
-                    gv_p = st.number_input(
-                        "Goles Visitante",
-                        min_value=0,
-                        max_value=99,
-                        value=int(gv),
-                    )
-                c3, c4 = st.columns([1.6, 0.8])
-                with c3:
-                    opciones_jug = [
-                        {"id": None, "nombre": "(Sin goleador / solo marcador)"}
-                    ] + list(jugadores)
-                    jug_p = st.selectbox(
-                        "Goleador Penya Arrabal",
-                        opciones_jug,
-                        format_func=lambda j: j["nombre"],
-                    )
-                with c4:
-                    goles_n_p = st.number_input(
-                        "Goles a sumar del jugador", min_value=0, max_value=20, value=1
-                    )
-                nota_p = st.text_input(
-                    "Observación opcional (ej: minuto, incidencia o aclaración)",
-                    placeholder="Opcional",
-                )
-                if st.form_submit_button(
-                    "⚽ Publicar actualización",
-                    type="primary",
-                    use_container_width=True,
-                ):
-                    registrar_cambio_en_tiempo_real(
-                        partido_id=p["id"],
-                        usuario_id=autor_id,
-                        autor_nombre=autor_nom,
-                        autor_rol=autor_rol,
-                        gl_prop=int(gl_p),
-                        gv_prop=int(gv_p),
-                        goleador_id=jug_p["id"],
-                        goleador_nombre=jug_p["nombre"] if jug_p["id"] else None,
-                        goles_nuestros_prop=int(goles_n_p) if jug_p["id"] else 0,
-                        nota=nota_p,
-                    )
-                    st.success(
-                        "Marcador actualizado en tiempo real. Queda pendiente de confirmación final con el acta."
-                    )
-                    st.rerun()
-        return
-
-    titulo_exp = (
-        f"👑 Gestionar / Día-Hora-Orden / Cerrar · {nombre_equipo_corto} vs {p['rival']} (Admin)"
-    )
-    with st.expander(titulo_exp):
-        st.markdown("🗓️ Cambio de día, hora, campo u orden del partido:")
-        cond_actual = (
-            p.get("condicion")
-            if p.get("condicion") in ("Local", "Visitante", "Descansa")
-            else "Local"
-        )
-        with st.form(f"form_dh_{prefijo_key}_{p['id']}"):
-            dh1, dh2, dh3, dh4 = st.columns([1.2, 0.9, 1.3, 1.0])
-            with dh1:
-                f_rapida = st.text_input(
-                    "Día (AAAA-MM-DD)",
-                    value=p.get("fecha") or "",
-                )
-            with dh2:
-                h_rapida = st.text_input(
-                    "Hora (HH:MM)",
-                    value=p.get("hora") or "",
-                )
-            with dh3:
-                c_rapido = st.text_input(
-                    "Campo",
-                    value=p.get("campo") or "",
-                )
-            with dh4:
-                cond_rapida = st.selectbox(
-                    "Orden",
-                    ["Local", "Visitante", "Descansa"],
-                    index=["Local", "Visitante", "Descansa"].index(cond_actual),
-                )
             if st.form_submit_button(
-                "🕒 Guardar día, hora y orden",
+                "⚽ Guardar goles y marcador",
+                type="primary",
                 use_container_width=True,
             ):
-                actualizar_dia_hora_partido(
-                    p["id"], f_rapida, h_rapida, c_rapido, cond_rapida
+                registrar_cambio_en_tiempo_real(
+                    partido_id=p["id"],
+                    usuario_id=autor_id,
+                    autor_nombre=autor_nom,
+                    autor_rol=autor_rol,
+                    gl_prop=int(gl_p),
+                    gv_prop=int(gv_p),
+                    goleador_id=jug_p["id"],
+                    goleador_nombre=jug_p["nombre"] if jug_p["id"] else None,
+                    goles_nuestros_prop=int(goles_n_p) if jug_p["id"] else 0,
+                    nota=nota_p,
                 )
+                st.session_state["partido_abierto_key"] = None
                 st.rerun()
-
-        if cond_actual in ("Local", "Visitante"):
-            if st.button(
-                "🔄 Invertir orden (Local ↔ Visitante)",
-                key=f"{prefijo_key}inv_ord{p['id']}",
-                use_container_width=True,
-            ):
-                invertir_orden_partido(p["id"])
-                st.rerun()
-
-        st.divider()
+    else:
         c1, c2 = st.columns([1.4, 1])
         with c1:
             st.markdown("⚽ Gol Penya Arrabal (elige jugador):")
@@ -1599,7 +1614,54 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                     st.rerun()
 
         st.divider()
-        st.markdown("👑 Confirmación de Acta y Bloqueo:")
+        st.markdown("🗓️ Cambio de día, hora, campo u orden del partido:")
+        cond_actual = (
+            p.get("condicion")
+            if p.get("condicion") in ("Local", "Visitante", "Descansa")
+            else "Local"
+        )
+        with st.form(f"form_dh_{clave_panel}"):
+            dh1, dh2, dh3, dh4 = st.columns([1.2, 0.9, 1.3, 1.0])
+            with dh1:
+                f_rapida = st.text_input(
+                    "Día (AAAA-MM-DD)",
+                    value=p.get("fecha") or "",
+                )
+            with dh2:
+                h_rapida = st.text_input(
+                    "Hora (HH:MM)",
+                    value=p.get("hora") or "",
+                )
+            with dh3:
+                c_rapido = st.text_input(
+                    "Campo",
+                    value=p.get("campo") or "",
+                )
+            with dh4:
+                cond_rapida = st.selectbox(
+                    "Orden",
+                    ["Local", "Visitante", "Descansa"],
+                    index=["Local", "Visitante", "Descansa"].index(cond_actual),
+                )
+            if st.form_submit_button(
+                "🕒 Guardar día, hora y orden",
+                use_container_width=True,
+            ):
+                actualizar_dia_hora_partido(
+                    p["id"], f_rapida, h_rapida, c_rapido, cond_rapida
+                )
+                st.rerun()
+
+        if cond_actual in ("Local", "Visitante"):
+            if st.button(
+                "🔄 Invertir orden (Local ↔ Visitante)",
+                key=f"{prefijo_key}inv_ord{p['id']}",
+                use_container_width=True,
+            ):
+                invertir_orden_partido(p["id"])
+                st.rerun()
+
+        st.divider()
         ca1, ca2 = st.columns(2)
         with ca1:
             if not esta_cerrado:
@@ -1610,6 +1672,7 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                     type="primary",
                 ):
                     confirmar_y_cerrar_partido(p["id"], gl, gv)
+                    st.session_state["partido_abierto_key"] = None
                     st.rerun()
             else:
                 if st.button(
@@ -1633,6 +1696,8 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                 c.commit()
                 c.close()
                 st.rerun()
+
+    st.markdown("</div>", unsafe_allow_html=True)
 
 
 entidades = sorted(list(dict.fromkeys([e["entidad"] for e in equipos])))
