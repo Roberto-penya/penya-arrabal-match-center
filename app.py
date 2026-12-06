@@ -498,7 +498,7 @@ div[data-baseweb='base-input'] button path {
   display: flex;
   align-items: center;
   gap: 1.4rem;
-  margin-bottom: 1.35rem;
+  margin-bottom: 0.9rem;
   width: 100%;
   box-sizing: border-box;
 }
@@ -556,6 +556,21 @@ div[data-baseweb='base-input'] button path {
   color: #FFFFFF !important;
   margin: 0.4rem 0 0 0;
   line-height: 1.35;
+}
+.test-sign {
+  font-family: 'Orbitron', sans-serif;
+  background: linear-gradient(90deg, rgba(225,6,44,0.34) 0%, rgba(26,12,18,0.95) 50%, rgba(225,6,44,0.34) 100%);
+  border: 1.5px solid #E1062C;
+  box-shadow: 0 0 22px rgba(225,6,44,0.38);
+  border-radius: 14px;
+  padding: 0.65rem 1.1rem;
+  margin-bottom: 0.9rem;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: #FFFFFF !important;
 }
 .install-box {
   background: rgba(225,6,44,0.14);
@@ -794,6 +809,11 @@ div.stButton > button[kind='primary'] * {
     font-size: 0.86rem !important;
     margin-top: 0.35rem !important;
   }
+  .test-sign {
+    font-size: 0.84rem !important;
+    letter-spacing: 1.4px !important;
+    padding: 0.55rem 0.75rem !important;
+  }
   .stTabs [data-baseweb='tab'] {
     padding: 8px 10px !important;
     font-size: 0.92rem !important;
@@ -833,6 +853,9 @@ HERO_HTML = (
     + "</div></div>"
 )
 st.markdown(HERO_HTML, unsafe_allow_html=True)
+
+TEST_SIGN_HTML = '<div class="test-sign">⚠️ APLICACION EN PRUEBA ⚠️</div>'
+st.markdown(TEST_SIGN_HTML, unsafe_allow_html=True)
 
 INSTALL_GUIDE_HTML = (
     '<div class="install-box">'
@@ -1012,6 +1035,45 @@ else:
                         st.rerun()
                     else:
                         st.error("Usuario o contraseña incorrectos.")
+
+
+def actualizar_dia_hora_partido(
+    partido_id, nueva_fecha, nueva_hora, nuevo_campo=None, nueva_condicion=None
+):
+    c = get_conn()
+    p = c.execute("SELECT * FROM partidos WHERE id = ?", (partido_id,)).fetchone()
+    if p:
+        fecha_limpia = (nueva_fecha or "").strip()
+        hora_limpia = (nueva_hora or "").strip()
+        campo_limpio = (
+            nuevo_campo.strip()
+            if nuevo_campo is not None
+            else (p.get("campo") or "")
+        )
+        cond_limpia = (
+            nueva_condicion.strip()
+            if nueva_condicion is not None
+            else (p.get("condicion") or "Local")
+        )
+        c.execute(
+            "UPDATE partidos SET fecha = ?, hora = ?, campo = ?, condicion = ? WHERE id = ?",
+            (fecha_limpia, hora_limpia, campo_limpio, cond_limpia, partido_id),
+        )
+        c.commit()
+    c.close()
+
+
+def invertir_orden_partido(partido_id):
+    c = get_conn()
+    p = c.execute("SELECT * FROM partidos WHERE id = ?", (partido_id,)).fetchone()
+    if p and p.get("condicion") in ("Local", "Visitante"):
+        nueva_cond = "Visitante" if p["condicion"] == "Local" else "Local"
+        c.execute(
+            "UPDATE partidos SET condicion = ? WHERE id = ?",
+            (nueva_cond, partido_id),
+        )
+        c.commit()
+    c.close()
 
 
 def sincronizar_goles_partido(partido_id):
@@ -1233,6 +1295,55 @@ def confirmar_y_cerrar_partido(
     c.close()
 
 
+def aprobar_propuesta(prop_id, gl_final, gv_final, goleador_id, goles_nuestros_final):
+    c = get_conn()
+    prop = c.execute(
+        "SELECT * FROM propuestas_partido WHERE id = ?", (prop_id,)
+    ).fetchone()
+    if not prop:
+        c.close()
+        return
+
+    partido_id = prop["partido_id"]
+    p = c.execute("SELECT * FROM partidos WHERE id = ?", (partido_id,)).fetchone()
+    if p:
+        if goleador_id and goles_nuestros_final and goles_nuestros_final > 0:
+            row_gp = c.execute(
+                "SELECT id, cantidad FROM goles_partido WHERE partido_id = ? AND jugador_id = ?",
+                (partido_id, goleador_id),
+            ).fetchone()
+            actual_gp = row_gp["cantidad"] if row_gp else 0
+            nuevo_gp = actual_gp + int(goles_nuestros_final)
+            if row_gp:
+                c.execute(
+                    "UPDATE goles_partido SET cantidad = ? WHERE id = ?",
+                    (nuevo_gp, row_gp["id"]),
+                )
+            else:
+                c.execute(
+                    "INSERT INTO goles_partido (partido_id, jugador_id, cantidad) VALUES (?, ?, ?)",
+                    (partido_id, goleador_id, int(goles_nuestros_final)),
+                )
+            c.execute(
+                "UPDATE jugadores SET goles_temporada = COALESCE(goles_temporada, 0) + ? WHERE id = ?",
+                (int(goles_nuestros_final), goleador_id),
+            )
+
+        if gl_final is not None and gv_final is not None:
+            nuevo_est = "Cerrado" if p.get("cerrado") else "Jugado"
+            c.execute(
+                "UPDATE partidos SET goles_local = ?, goles_visitante = ?, estado = ? WHERE id = ?",
+                (int(gl_final), int(gv_final), nuevo_est, partido_id),
+            )
+
+    c.execute(
+        "UPDATE propuestas_partido SET estado = 'Verificada', fecha_revision = ? WHERE id = ?",
+        (ahora_club().strftime("%Y-%m-%d %H:%M"), prop_id),
+    )
+    c.commit()
+    c.close()
+
+
 def rechazar_propuesta(prop_id):
     c = get_conn()
     c.execute(
@@ -1321,7 +1432,7 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
         autor_rol = usr["rol"] if usr else "Público"
 
         titulo_exp = (
-            f"⚡ Actualizar resultado o goleador en vivo · {nombre_equipo_corto} vs {p['rival']}"
+            f"⚽ Actualizar goles · {nombre_equipo_corto} vs {p['rival']}"
         )
         with st.expander(titulo_exp):
             st.caption(
@@ -1362,7 +1473,7 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                     placeholder="Opcional",
                 )
                 if st.form_submit_button(
-                    "⚡ Publicar actualización en tiempo real",
+                    "⚽ Publicar actualización",
                     type="primary",
                     use_container_width=True,
                 ):
@@ -1385,9 +1496,57 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
         return
 
     titulo_exp = (
-        f"👑 Gestionar / Confirmar y Cerrar · {nombre_equipo_corto} vs {p['rival']} (Admin)"
+        f"👑 Gestionar / Día-Hora-Orden / Cerrar · {nombre_equipo_corto} vs {p['rival']} (Admin)"
     )
     with st.expander(titulo_exp):
+        st.markdown("🗓️ Cambio de día, hora, campo u orden del partido:")
+        cond_actual = (
+            p.get("condicion")
+            if p.get("condicion") in ("Local", "Visitante", "Descansa")
+            else "Local"
+        )
+        with st.form(f"form_dh_{prefijo_key}_{p['id']}"):
+            dh1, dh2, dh3, dh4 = st.columns([1.2, 0.9, 1.3, 1.0])
+            with dh1:
+                f_rapida = st.text_input(
+                    "Día (AAAA-MM-DD)",
+                    value=p.get("fecha") or "",
+                )
+            with dh2:
+                h_rapida = st.text_input(
+                    "Hora (HH:MM)",
+                    value=p.get("hora") or "",
+                )
+            with dh3:
+                c_rapido = st.text_input(
+                    "Campo",
+                    value=p.get("campo") or "",
+                )
+            with dh4:
+                cond_rapida = st.selectbox(
+                    "Orden",
+                    ["Local", "Visitante", "Descansa"],
+                    index=["Local", "Visitante", "Descansa"].index(cond_actual),
+                )
+            if st.form_submit_button(
+                "🕒 Guardar día, hora y orden",
+                use_container_width=True,
+            ):
+                actualizar_dia_hora_partido(
+                    p["id"], f_rapida, h_rapida, c_rapido, cond_rapida
+                )
+                st.rerun()
+
+        if cond_actual in ("Local", "Visitante"):
+            if st.button(
+                "🔄 Invertir orden (Local ↔ Visitante)",
+                key=f"{prefijo_key}inv_ord{p['id']}",
+                use_container_width=True,
+            ):
+                invertir_orden_partido(p["id"])
+                st.rerun()
+
+        st.divider()
         c1, c2 = st.columns([1.4, 1])
         with c1:
             st.markdown("⚽ Gol Penya Arrabal (elige jugador):")
