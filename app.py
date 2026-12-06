@@ -11,6 +11,7 @@ import psycopg2.extras
 import streamlit as st
 import streamlit.components.v1 as components
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ZONA_CLUB = ZoneInfo("Europe/Madrid")
 
 
@@ -59,12 +60,14 @@ PAGE_ICON_PATH = next(
     (
         ruta
         for ruta in [
+            os.path.join(BASE_DIR, "escudo.png"),
+            os.path.join(BASE_DIR, "escudo.jpg"),
+            os.path.join(BASE_DIR, "escudo.jpeg"),
+            os.path.join(BASE_DIR, "escudo.webp"),
+            os.path.join(BASE_DIR, "static", "escudo.png"),
+            os.path.join(BASE_DIR, "static", "escudo.jpg"),
             "escudo.png",
-            "escudo.jpg",
-            "escudo.jpeg",
-            "escudo.webp",
             "static/escudo.png",
-            "static/escudo.jpg",
         ]
         if os.path.exists(ruta)
     ),
@@ -78,7 +81,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-SQLITE_FALLBACK = "club_penya_arrabal.db"
+SQLITE_FALLBACK = os.path.join(BASE_DIR, "club_penya_arrabal.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "mendoz28@hotmail.com").strip()
 ADMIN_PASS = os.environ.get("ADMIN_PASS", "Izan2012*").strip()
@@ -420,12 +423,14 @@ def cerrar_sesion_persistente():
 
 def get_escudo_data():
     rutas = [
+        os.path.join(BASE_DIR, "escudo.png"),
+        os.path.join(BASE_DIR, "escudo.jpg"),
+        os.path.join(BASE_DIR, "escudo.jpeg"),
+        os.path.join(BASE_DIR, "escudo.webp"),
+        os.path.join(BASE_DIR, "static", "escudo.png"),
+        os.path.join(BASE_DIR, "static", "escudo.jpg"),
         "escudo.png",
-        "escudo.jpg",
-        "escudo.jpeg",
-        "escudo.webp",
         "static/escudo.png",
-        "static/escudo.jpg",
     ]
     for ruta in rutas:
         if os.path.exists(ruta):
@@ -451,22 +456,32 @@ def get_escudo_html():
 
 def get_ad_banner_html():
     ad_paths = [
+        os.path.join(BASE_DIR, "publi_dual_electric.png"),
+        os.path.join(BASE_DIR, "publi_dual_electric.jpg"),
+        os.path.join(BASE_DIR, "publi_dual_electric.jpeg"),
+        os.path.join(BASE_DIR, "publi_dual_electric.webp"),
+        os.path.join(BASE_DIR, "static", "publi_dual_electric.png"),
+        os.path.join(BASE_DIR, "static", "publi_dual_electric.jpg"),
         "publi_dual_electric.png",
-        "publi_dual_electric.jpg",
-        "publi_dual_electric.jpeg",
-        "publi_dual_electric.webp",
         "static/publi_dual_electric.png",
-        "static/publi_dual_electric.jpg",
     ]
     for ruta in ad_paths:
         if os.path.exists(ruta):
             with open(ruta, "rb") as f:
                 b64 = base64.b64encode(f.read()).decode()
             ext = ruta.lower().rsplit(".", 1)[-1]
-            mime = "image/png" if ext == "png" else ("image/webp" if ext == "webp" else "image/jpeg")
+            mime = (
+                "image/png"
+                if ext == "png"
+                else ("image/webp" if ext == "webp" else "image/jpeg")
+            )
             return (
                 '<div class="sticky-ad-bar">'
-                '<img src="data:' + mime + ";base64," + b64 + '" alt="Dual Electric - Electricidad y Telecomunicaciones">'
+                '<img src="data:'
+                + mime
+                + ";base64,"
+                + b64
+                + '" alt="Dual Electric - Electricidad y Telecomunicaciones">'
                 "</div>"
             )
     return (
@@ -913,7 +928,7 @@ div[data-baseweb='base-input'] button path {
   right: 0 !important;
   bottom: 0 !important;
   width: 100vw !important;
-  z-index: 999999 !important;
+  z-index: 2147483647 !important;
   background: #060813 !important;
   border-top: 2.5px solid #E1062C !important;
   box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.88), 0 -2px 16px rgba(225, 6, 44, 0.35) !important;
@@ -938,6 +953,20 @@ div[data-baseweb='base-input'] button path {
   font-size: 0.98rem !important;
   font-weight: 700 !important;
   color: #FFFFFF !important;
+}
+
+/* OCULTAR BADGES / WIDGETS INFERIORES DE STREAMLIT */
+[data-testid="stStatusWidget"],
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+footer,
+.viewerBadge_container__r5tak,
+.viewerBadge_link__qRIco,
+div[class*="viewerBadge"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 [data-testid='stExpander'] {
@@ -1201,10 +1230,10 @@ if usr:
                 st.session_state["gol_pendiente_nota"] = None
                 st.rerun()
 else:
-    with st.expander("🔑 Registrarse / Iniciar sesión (opcional — se recuerda en tu móvil)"):
-        tab_reg, tab_login = st.tabs(
-            ["📝 Registrarse", "🔑 Iniciar Sesión"]
-        )
+    with st.expander(
+        "🔑 Registrarse / Iniciar sesión (opcional — se recuerda en tu móvil)"
+    ):
+        tab_reg, tab_login = st.tabs(["📝 Registrarse", "🔑 Iniciar Sesión"])
 
         with tab_reg:
             r_nombre = st.text_input(
@@ -1283,7 +1312,9 @@ else:
                     f"{eq_sel['nombre']} ({eq_sel['division']})"
                 )
 
-            if st.button("Crear Cuenta y Guardar Sesión", type="primary", use_container_width=True):
+            if st.button(
+                "Crear Cuenta y Guardar Sesión", type="primary", use_container_width=True
+            ):
                 if not r_nombre.strip() or not r_user.strip() or not r_pass1.strip():
                     st.warning("Por favor, rellena todos los campos obligatorios (*).")
                 elif r_pass1 != r_pass2:
@@ -1412,7 +1443,9 @@ def render_menu_administrador():
         ).fetchall()
 
         if not props_pend:
-            st.info("No hay actualizaciones pendientes de confirmación final en este momento.")
+            st.info(
+                "No hay actualizaciones pendientes de confirmación final en este momento."
+            )
         else:
             st.caption(f"Actualizaciones pendientes de cierre: {len(props_pend)}")
             for pr in props_pend:
@@ -1467,7 +1500,9 @@ def render_menu_administrador():
                             st.rerun()
                         if rechazar_btn:
                             rechazar_propuesta(pr["id"])
-                            st.info("Aviso marcado como revisado; el partido sigue abierto.")
+                            st.info(
+                                "Aviso marcado como revisado; el partido sigue abierto."
+                            )
                             st.rerun()
 
     with adm_sec1:
@@ -1493,9 +1528,7 @@ def render_menu_administrador():
             with st.form("form_edit_partido_admin"):
                 ca_1, ca_2, ca_3 = st.columns(3)
                 with ca_1:
-                    ed_jornada = st.text_input(
-                        "Jornada", value=p_adm["jornada"] or ""
-                    )
+                    ed_jornada = st.text_input("Jornada", value=p_adm["jornada"] or "")
                     ed_fecha = st.text_input(
                         "Fecha (AAAA-MM-DD)", value=p_adm["fecha"] or ""
                     )
@@ -1937,9 +1970,7 @@ with tab_goleadores:
     ).fetchall()
 
     if not anotados_eq:
-        st.info(
-            "Aún no se han escrito nombres al sumar goles en este equipo."
-        )
+        st.info("Aún no se han escrito nombres al sumar goles en este equipo.")
     else:
         for idx_a, a in enumerate(anotados_eq):
             goles_a = a["total_goles"] or 0
