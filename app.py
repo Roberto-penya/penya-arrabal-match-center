@@ -282,9 +282,7 @@ def get_escudo_html():
             + b64
             + '" class="crest-img"></div>'
         )
-    return (
-        '<div class="crest-box crest-fallback">PA</div>'
-    )
+    return '<div class="crest-box crest-fallback">PA</div>'
 
 
 def inject_mobile_app_icons():
@@ -648,10 +646,19 @@ div[data-baseweb='base-input'] button path {
   font-size: 0.7rem;
   font-weight: 800;
 }
-.badge-closed {
-  background: rgba(146,110,10,0.45);
+.badge-prov {
+  background: rgba(37,99,235,0.38);
   color: #FFFFFF !important;
-  border: 1px solid #EAB308;
+  border: 1px solid #60A5FA;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.badge-closed {
+  background: rgba(22,163,74,0.38);
+  color: #FFFFFF !important;
+  border: 1px solid #22C55E;
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 0.7rem;
@@ -801,9 +808,9 @@ if "usuario_activo" not in st.session_state:
     st.session_state["usuario_activo"] = None
 
 if st.session_state["usuario_activo"] is None:
-    st.markdown("### 🔐 Acceso de Familias, Cuerpo Técnico y Administración")
+    st.markdown("### 🔐 Acceso de Familias, Jugadores, Cuerpo Técnico y Administración")
     st.caption(
-        "El registro es libre y gratuito. Crea tu cuenta en 20 segundos para enviar resultados/goleadores y consultar la temporada."
+        "El registro es libre y gratuito. Crea tu cuenta en 20 segundos para actualizar resultados/goleadores en tiempo real y consultar la temporada."
     )
     tab_login, tab_reg = st.tabs(
         ["🔑 Iniciar Sesión", "📝 Registrarse (Nuevo Usuario)"]
@@ -851,13 +858,21 @@ if st.session_state["usuario_activo"] is None:
 
         r_rol = st.radio(
             "¿Cuál es tu vínculo con el club? *",
-            ["Padre / Madre / Familiar", "Entrenador / Cuerpo Técnico"],
+            [
+                "Padre / Madre / Familiar",
+                "Jugador / Jugadora",
+                "Entrenador / Cuerpo Técnico",
+            ],
             horizontal=True,
             key="reg_rol",
         )
 
         detalle_final = ""
         r_jugador = ""
+        cats_unicas = sorted(
+            list(dict.fromkeys([e["categoria"] for e in equipos if e.get("categoria")]))
+        )
+
         if r_rol == "Padre / Madre / Familiar":
             r_jugador = st.text_input(
                 "Nombre y apellidos del jugador/a *",
@@ -865,11 +880,26 @@ if st.session_state["usuario_activo"] is None:
                 key="reg_jug",
             )
             detalle_final = f"Familiar de: {r_jugador.strip()}"
+        elif r_rol == "Jugador / Jugadora":
+            st.markdown("**Selecciona tu equipo en el club:**")
+            c_j1, c_j2 = st.columns(2)
+            with c_j1:
+                cat_jug_sel = st.selectbox(
+                    "Categoría (Cadete, Infantil, Alevín, Benjamín...)",
+                    cats_unicas,
+                    key="reg_jug_cat",
+                )
+            eqs_jug_cat = [e for e in equipos if e.get("categoria") == cat_jug_sel]
+            with c_j2:
+                eq_jug_sel = st.selectbox(
+                    "Equipo y División",
+                    eqs_jug_cat,
+                    format_func=lambda e: f"{e['nombre']} ({e['division']})",
+                    key="reg_jug_eq",
+                )
+            detalle_final = f"Jugador/a · {cat_jug_sel} · {eq_jug_sel['nombre']} ({eq_jug_sel['division']})"
         else:
             st.markdown("**Selecciona el equipo al que perteneces:**")
-            cats_unicas = sorted(
-                list(dict.fromkeys([e["categoria"] for e in equipos if e.get("categoria")]))
-            )
             c_e1, c_e2 = st.columns(2)
             with c_e1:
                 cat_sel = st.selectbox(
@@ -957,15 +987,16 @@ def sincronizar_goles_partido(partido_id):
             "SELECT COALESCE(SUM(cantidad), 0) AS t FROM goles_partido WHERE partido_id = ?",
             (partido_id,),
         ).fetchone()["t"]
+        nuevo_estado = "Cerrado" if p.get("cerrado") else "Jugado"
         if p["condicion"] == "Local":
             c.execute(
-                "UPDATE partidos SET goles_local = ?, estado = 'Jugado' WHERE id = ?",
-                (total_nuestros, partido_id),
+                "UPDATE partidos SET goles_local = ?, estado = ? WHERE id = ?",
+                (total_nuestros, nuevo_estado, partido_id),
             )
         elif p["condicion"] == "Visitante":
             c.execute(
-                "UPDATE partidos SET goles_visitante = ?, estado = 'Jugado' WHERE id = ?",
-                (total_nuestros, partido_id),
+                "UPDATE partidos SET goles_visitante = ?, estado = ? WHERE id = ?",
+                (total_nuestros, nuevo_estado, partido_id),
             )
         c.commit()
     c.close()
@@ -1019,9 +1050,10 @@ def cambiar_gol_rival(partido_id, delta):
                 0, (p["goles_local"] if p["goles_local"] is not None else 0) + delta
             )
             gv = p["goles_visitante"] if p["goles_visitante"] is not None else 0
+        nuevo_estado = "Cerrado" if p.get("cerrado") else "Jugado"
         c.execute(
-            "UPDATE partidos SET goles_local = ?, goles_visitante = ?, estado = 'Jugado' WHERE id = ?",
-            (gl, gv, partido_id),
+            "UPDATE partidos SET goles_local = ?, goles_visitante = ?, estado = ? WHERE id = ?",
+            (gl, gv, nuevo_estado, partido_id),
         )
         c.commit()
     c.close()
@@ -1029,14 +1061,23 @@ def cambiar_gol_rival(partido_id, delta):
 
 def toggle_cierre_partido(partido_id, nuevo_estado_cerrado):
     c = get_conn()
-    c.execute(
-        "UPDATE partidos SET cerrado = ? WHERE id = ?", (nuevo_estado_cerrado, partido_id)
-    )
-    c.commit()
+    p = c.execute("SELECT * FROM partidos WHERE id = ?", (partido_id,)).fetchone()
+    if p:
+        tiene_res = (p["goles_local"] is not None) or (p["goles_visitante"] is not None)
+        nuevo_est = (
+            "Cerrado"
+            if nuevo_estado_cerrado
+            else ("Jugado" if tiene_res else "Pendiente")
+        )
+        c.execute(
+            "UPDATE partidos SET cerrado = ?, estado = ? WHERE id = ?",
+            (nuevo_estado_cerrado, nuevo_est, partido_id),
+        )
+        c.commit()
     c.close()
 
 
-def crear_propuesta_partido(
+def registrar_cambio_en_tiempo_real(
     partido_id,
     usuario_id,
     autor_nombre,
@@ -1049,6 +1090,11 @@ def crear_propuesta_partido(
     nota,
 ):
     c = get_conn()
+    p = c.execute("SELECT * FROM partidos WHERE id = ?", (partido_id,)).fetchone()
+    if not p or p.get("cerrado"):
+        c.close()
+        return
+
     c.execute(
         "INSERT INTO propuestas_partido ("
         "partido_id, usuario_id, autor_nombre, autor_rol, "
@@ -1060,14 +1106,93 @@ def crear_propuesta_partido(
             usuario_id,
             autor_nombre,
             autor_rol,
-            gl_prop,
-            gv_prop,
+            int(gl_prop),
+            int(gv_prop),
             goleador_id,
             goleador_nombre,
-            goles_nuestros_prop,
+            int(goles_nuestros_prop) if goleador_id else 0,
             nota.strip() if nota else "",
             datetime.now().strftime("%Y-%m-%d %H:%M"),
         ),
+    )
+
+    if goleador_id and goles_nuestros_prop and int(goles_nuestros_prop) > 0:
+        cant_sumar = int(goles_nuestros_prop)
+        row_gp = c.execute(
+            "SELECT id, cantidad FROM goles_partido WHERE partido_id = ? AND jugador_id = ?",
+            (partido_id, goleador_id),
+        ).fetchone()
+        if row_gp:
+            c.execute(
+                "UPDATE goles_partido SET cantidad = cantidad + ? WHERE id = ?",
+                (cant_sumar, row_gp["id"]),
+            )
+        else:
+            c.execute(
+                "INSERT INTO goles_partido (partido_id, jugador_id, cantidad) VALUES (?, ?, ?)",
+                (partido_id, goleador_id, cant_sumar),
+            )
+        c.execute(
+            "UPDATE jugadores SET goles_temporada = COALESCE(goles_temporada, 0) + ? WHERE id = ?",
+            (cant_sumar, goleador_id),
+        )
+
+    c.execute(
+        "UPDATE partidos SET goles_local = ?, goles_visitante = ?, estado = 'Jugado' WHERE id = ?",
+        (int(gl_prop), int(gv_prop), partido_id),
+    )
+    c.commit()
+    c.close()
+
+
+def confirmar_y_cerrar_partido(
+    partido_id, gl_final=None, gv_final=None, goleador_id=None, goles_nuestros_final=0
+):
+    c = get_conn()
+    p = c.execute("SELECT * FROM partidos WHERE id = ?", (partido_id,)).fetchone()
+    if not p:
+        c.close()
+        return
+
+    if goleador_id and goles_nuestros_final and int(goles_nuestros_final) > 0:
+        cant_sumar = int(goles_nuestros_final)
+        row_gp = c.execute(
+            "SELECT id, cantidad FROM goles_partido WHERE partido_id = ? AND jugador_id = ?",
+            (partido_id, goleador_id),
+        ).fetchone()
+        if row_gp:
+            c.execute(
+                "UPDATE goles_partido SET cantidad = cantidad + ? WHERE id = ?",
+                (cant_sumar, row_gp["id"]),
+            )
+        else:
+            c.execute(
+                "INSERT INTO goles_partido (partido_id, jugador_id, cantidad) VALUES (?, ?, ?)",
+                (partido_id, goleador_id, cant_sumar),
+            )
+        c.execute(
+            "UPDATE jugadores SET goles_temporada = COALESCE(goles_temporada, 0) + ? WHERE id = ?",
+            (cant_sumar, goleador_id),
+        )
+
+    gl_def = (
+        int(gl_final)
+        if gl_final is not None
+        else (int(p["goles_local"]) if p["goles_local"] is not None else 0)
+    )
+    gv_def = (
+        int(gv_final)
+        if gv_final is not None
+        else (int(p["goles_visitante"]) if p["goles_visitante"] is not None else 0)
+    )
+
+    c.execute(
+        "UPDATE partidos SET goles_local = ?, goles_visitante = ?, estado = 'Cerrado', cerrado = 1 WHERE id = ?",
+        (gl_def, gv_def, partido_id),
+    )
+    c.execute(
+        "UPDATE propuestas_partido SET estado = 'Verificada', fecha_revision = ? WHERE partido_id = ? AND estado = 'Pendiente'",
+        (datetime.now().strftime("%Y-%m-%d %H:%M"), partido_id),
     )
     c.commit()
     c.close()
@@ -1108,25 +1233,11 @@ def aprobar_propuesta(prop_id, gl_final, gv_final, goleador_id, goles_nuestros_f
             )
 
         if gl_final is not None and gv_final is not None:
+            nuevo_est = "Cerrado" if p.get("cerrado") else "Jugado"
             c.execute(
-                "UPDATE partidos SET goles_local = ?, goles_visitante = ?, estado = 'Jugado' WHERE id = ?",
-                (int(gl_final), int(gv_final), partido_id),
+                "UPDATE partidos SET goles_local = ?, goles_visitante = ?, estado = ? WHERE id = ?",
+                (int(gl_final), int(gv_final), nuevo_est, partido_id),
             )
-        elif goleador_id and goles_nuestros_final and goles_nuestros_final > 0:
-            total_nuestros = c.execute(
-                "SELECT COALESCE(SUM(cantidad), 0) AS t FROM goles_partido WHERE partido_id = ?",
-                (partido_id,),
-            ).fetchone()["t"]
-            if p["condicion"] == "Local":
-                c.execute(
-                    "UPDATE partidos SET goles_local = ?, estado = 'Jugado' WHERE id = ?",
-                    (total_nuestros, partido_id),
-                )
-            elif p["condicion"] == "Visitante":
-                c.execute(
-                    "UPDATE partidos SET goles_visitante = ?, estado = 'Jugado' WHERE id = ?",
-                    (total_nuestros, partido_id),
-                )
 
     c.execute(
         "UPDATE propuestas_partido SET estado = 'Verificada', fecha_revision = ? WHERE id = ?",
@@ -1177,13 +1288,13 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
     )
     hora_txt = f" · ⏰ {p['hora']}" if p["hora"] else ""
     if esta_cerrado:
-        badge = '<span class="badge-closed">🔒 ACTA CERRADA</span>'
+        badge = '<span class="badge-closed">🔒 CERRADO · OFICIAL</span>'
     elif tiene_resultado:
-        badge = '<span class="badge-live">● OFICIAL</span>'
+        badge = '<span class="badge-prov">⚡ PROVISIONAL EN VIVO</span>'
     else:
         badge = ""
-    if pendientes_prop > 0:
-        badge += f' <span class="badge-div">📩 {pendientes_prop} por verificar</span>'
+    if pendientes_prop > 0 and not esta_cerrado:
+        badge += f' <span class="badge-div">📩 {pendientes_prop} actualización/es</span>'
     div_badge = (
         f'<span class="badge-div">{p["division"]}</span>'
         if "division" in p and p["division"]
@@ -1205,34 +1316,39 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
             else f"⚽ {g['nombre']}"
             for g in goles_este
         ]
-        st.caption(f"Goleadores verificados Penya Arrabal: {', '.join(lista_aut)}")
+        etiqueta_goles = (
+            "Goleadores confirmados Penya Arrabal"
+            if esta_cerrado
+            else "Goleadores (provisional en vivo)"
+        )
+        st.caption(f"{etiqueta_goles}: {', '.join(lista_aut)}")
 
     if esta_cerrado and not es_admin:
         st.caption(
-            "🔒 Partido cerrado por el administrador tras revisar acta. Ya no admite propuestas."
+            "🔒 Partido cerrado y confirmado por el administrador. Ya no admite cambios."
         )
         return
 
     if not es_admin:
         titulo_exp = (
-            f"📩 Enviar propuesta de resultado o goleador · {nombre_equipo_corto} vs {p['rival']}"
+            f"⚡ Actualizar resultado o goleador en vivo · {nombre_equipo_corto} vs {p['rival']}"
         )
         with st.expander(titulo_exp):
             st.caption(
-                "Tu propuesta quedará pendiente de verificación por el administrador con el acta del partido."
+                "Los cambios se muestran al momento en tiempo real hasta que el administrador revise el acta y cierre el partido."
             )
             with st.form(f"form_prop_{prefijo_key}_{p['id']}"):
                 c1, c2 = st.columns(2)
                 with c1:
                     gl_p = st.number_input(
-                        "Goles Local propuestos",
+                        "Goles Local",
                         min_value=0,
                         max_value=99,
                         value=int(gl),
                     )
                 with c2:
                     gv_p = st.number_input(
-                        "Goles Visitante propuestos",
+                        "Goles Visitante",
                         min_value=0,
                         max_value=99,
                         value=int(gv),
@@ -1247,18 +1363,18 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                     )
                 with c4:
                     goles_n_p = st.number_input(
-                        "Goles del jugador", min_value=0, max_value=20, value=1
+                        "Goles a sumar del jugador", min_value=0, max_value=20, value=1
                     )
                 nota_p = st.text_input(
                     "Observación opcional (ej: minuto, incidencia o aclaración)",
                     placeholder="Opcional",
                 )
                 if st.form_submit_button(
-                    "📤 Enviar propuesta a verificación",
+                    "⚡ Publicar actualización en tiempo real",
                     type="primary",
                     use_container_width=True,
                 ):
-                    crear_propuesta_partido(
+                    registrar_cambio_en_tiempo_real(
                         partido_id=p["id"],
                         usuario_id=usr["id"],
                         autor_nombre=usr["nombre_apellidos"],
@@ -1271,13 +1387,13 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                         nota=nota_p,
                     )
                     st.success(
-                        "Propuesta enviada. El administrador la verificará con el acta del partido."
+                        "Marcador actualizado en tiempo real. Queda pendiente de tu confirmación final con el acta."
                     )
                     st.rerun()
         return
 
     titulo_exp = (
-        f"⚡ Actualizar marcador / goles directo · {nombre_equipo_corto} vs {p['rival']} (Admin)"
+        f"👑 Gestionar / Confirmar y Cerrar · {nombre_equipo_corto} vs {p['rival']} (Admin)"
     )
     with st.expander(titulo_exp):
         c1, c2 = st.columns([1.4, 1])
@@ -1330,24 +1446,25 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                 ):
                     cambiar_gol_rival(p["id"], -1)
                     st.rerun()
+
         st.divider()
-        st.markdown("👑 Controles Exclusivos de Administrador:")
+        st.markdown("👑 Confirmación de Acta y Bloqueo:")
         ca1, ca2 = st.columns(2)
         with ca1:
             if not esta_cerrado:
                 if st.button(
-                    "🔒 Cerrar partido (bloquear ediciones)",
-                    key=f"{prefijo_key}lock{p['id']}",
+                    "✅ Confirmar resultado y CERRAR partido",
+                    key=f"{prefijo_key}confirm_lock{p['id']}",
                     use_container_width=True,
+                    type="primary",
                 ):
-                    toggle_cierre_partido(p["id"], 1)
+                    confirmar_y_cerrar_partido(p["id"], gl, gv)
                     st.rerun()
             else:
                 if st.button(
-                    "🔓 Volver a abrir partido",
+                    "🔓 Reabrir partido (permitir cambios)",
                     key=f"{prefijo_key}unlock{p['id']}",
                     use_container_width=True,
-                    type="primary",
                 ):
                     toggle_cierre_partido(p["id"], 0)
                     st.rerun()
@@ -1359,7 +1476,7 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
             ):
                 c = get_conn()
                 c.execute(
-                    "UPDATE partidos SET goles_local = NULL, goles_visitante = NULL, estado = 'Pendiente' WHERE id = ?",
+                    "UPDATE partidos SET goles_local = NULL, goles_visitante = NULL, estado = 'Pendiente', cerrado = 0 WHERE id = ?",
                     (p["id"],),
                 )
                 c.commit()
@@ -1588,7 +1705,7 @@ if es_admin:
         st.subheader("👑 Panel de Administración Global")
         adm_sec0, adm_sec1, adm_sec2, adm_sec3 = st.tabs(
             [
-                "✅ Verificar Propuestas y Actas",
+                "✅ Confirmar y Cerrar Actas",
                 "🔒 Editar / Cerrar / Abrir Partidos",
                 "👕 Plantillas y Jugadores",
                 "👥 Usuarios Registrados",
@@ -1597,7 +1714,7 @@ if es_admin:
 
         with adm_sec0:
             st.caption(
-                "Revisa las propuestas enviadas por familias y técnicos frente al acta oficial antes de aprobarlas o rechazarlas."
+                "Revisa los movimientos en tiempo real enviados por familias, jugadores y técnicos frente al acta oficial y confirma para cerrar el partido."
             )
             props_pend = conn.execute(
                 "SELECT pr.*, p.jornada, p.fecha, p.condicion, p.rival, p.goles_local, p.goles_visitante, p.cerrado, e.nombre AS equipo_nombre "
@@ -1609,20 +1726,20 @@ if es_admin:
             ).fetchall()
 
             if not props_pend:
-                st.info("No hay propuestas pendientes de verificación en este momento.")
+                st.info("No hay actualizaciones pendientes de confirmación final en este momento.")
             else:
-                st.caption(f"Propuestas pendientes: {len(props_pend)}")
+                st.caption(f"Actualizaciones pendientes de cierre: {len(props_pend)}")
                 for pr in props_pend:
                     with st.expander(
-                        f"📩 #{pr['id']} · {pr['equipo_nombre']} vs {pr['rival']} ({pr['fecha']}) — Propuesto por {pr['autor_nombre']} ({pr['autor_rol']})"
+                        f"📩 #{pr['id']} · {pr['equipo_nombre']} vs {pr['rival']} ({pr['fecha']}) — Por {pr['autor_nombre']} ({pr['autor_rol']})"
                     ):
                         st.markdown(
-                            f"**Marcador actual:** {pr['goles_local'] if pr['goles_local'] is not None else '-'} - {pr['goles_visitante'] if pr['goles_visitante'] is not None else '-'} · "
-                            f"**Marcador propuesto:** **{pr['goles_local_prop']} - {pr['goles_visitante_prop']}**"
+                            f"**Marcador actual en vivo:** {pr['goles_local'] if pr['goles_local'] is not None else '-'} - {pr['goles_visitante'] if pr['goles_visitante'] is not None else '-'} · "
+                            f"**Marcador enviado:** **{pr['goles_local_prop']} - {pr['goles_visitante_prop']}**"
                         )
                         if pr["goleador_nombre"] and pr["goles_nuestros_prop"]:
                             st.markdown(
-                                f"**Goleador propuesto:** {pr['goleador_nombre']} (+{pr['goles_nuestros_prop']} gol/es)"
+                                f"**Goleador enviado:** {pr['goleador_nombre']} (+{pr['goles_nuestros_prop']} gol/es)"
                             )
                         if pr["nota"]:
                             st.caption(f"Nota del remitente: {pr['nota']}")
@@ -1646,38 +1763,36 @@ if es_admin:
                                 )
                             with vc3:
                                 gn_v = st.number_input(
-                                    "Goles a sumar al goleador",
+                                    "Goles extra a sumar al goleador",
                                     min_value=0,
                                     max_value=20,
-                                    value=int(pr["goles_nuestros_prop"] or 0)
-                                    if pr["goleador_id"]
-                                    else 0,
+                                    value=0,
                                 )
                             vb1, vb2 = st.columns(2)
                             with vb1:
                                 aprobar_btn = st.form_submit_button(
-                                    "✅ Aprobar y aplicar al marcador",
+                                    "✅ Confirmar acta y CERRAR partido",
                                     type="primary",
                                     use_container_width=True,
                                 )
                             with vb2:
                                 rechazar_btn = st.form_submit_button(
-                                    "❌ Rechazar propuesta",
+                                    "✔️ Marcar revisado (dejar abierto)",
                                     use_container_width=True,
                                 )
                             if aprobar_btn:
-                                aprobar_propuesta(
-                                    pr["id"],
+                                confirmar_y_cerrar_partido(
+                                    pr["partido_id"],
                                     gl_v,
                                     gv_v,
                                     pr["goleador_id"],
                                     gn_v,
                                 )
-                                st.success("Propuesta verificada y aplicada.")
+                                st.success("Partido confirmado y cerrado.")
                                 st.rerun()
                             if rechazar_btn:
                                 rechazar_propuesta(pr["id"])
-                                st.warning("Propuesta rechazada.")
+                                st.info("Aviso marcado como revisado; el partido sigue abierto.")
                                 st.rerun()
 
         with adm_sec1:
@@ -1746,9 +1861,9 @@ if es_admin:
                             "Estado de bloqueo",
                             [0, 1],
                             index=1 if p_adm.get("cerrado") else 0,
-                            format_func=lambda x: "🔒 Cerrado (solo Admin edita)"
+                            format_func=lambda x: "🔒 Cerrado (confirmado / bloqueado)"
                             if x == 1
-                            else "🟢 Abierto (familias pueden proponer)",
+                            else "🟢 Abierto (en vivo)",
                         )
                     if st.form_submit_button(
                         "💾 Guardar todos los cambios del partido",
@@ -1758,9 +1873,13 @@ if es_admin:
                         val_gl = None if ed_gl < 0 else int(ed_gl)
                         val_gv = None if ed_gv < 0 else int(ed_gv)
                         val_est = (
-                            "Jugado"
-                            if (val_gl is not None and val_gv is not None)
-                            else "Pendiente"
+                            "Cerrado"
+                            if ed_cerrado
+                            else (
+                                "Jugado"
+                                if (val_gl is not None and val_gv is not None)
+                                else "Pendiente"
+                            )
                         )
                         conn.execute(
                             "UPDATE partidos SET jornada=?, fecha=?, hora=?, condicion=?, rival=?, campo=?, goles_local=?, goles_visitante=?, estado=?, cerrado=? WHERE id=?",
@@ -1795,7 +1914,7 @@ if es_admin:
                         use_container_width=True,
                     ):
                         conn.execute(
-                            "UPDATE partidos SET cerrado = 1 WHERE fecha = ?",
+                            "UPDATE partidos SET cerrado = 1, estado = 'Cerrado' WHERE fecha = ?",
                             (f_masiva.strip(),),
                         )
                         conn.commit()
@@ -1807,7 +1926,7 @@ if es_admin:
                         use_container_width=True,
                     ):
                         conn.execute(
-                            "UPDATE partidos SET cerrado = 0 WHERE fecha = ?",
+                            "UPDATE partidos SET cerrado = 0, estado = CASE WHEN goles_local IS NOT NULL OR goles_visitante IS NOT NULL THEN 'Jugado' ELSE 'Pendiente' END WHERE fecha = ?",
                             (f_masiva.strip(),),
                         )
                         conn.commit()
