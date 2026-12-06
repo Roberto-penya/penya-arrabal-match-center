@@ -1685,9 +1685,9 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, prefijo_key):
     )
 
     goles_este = conn.execute(
-        "SELECT nombre_anotador, lado, SUM(cantidad) AS total "
+        "SELECT nombre_anotador, lado, SUM(cantidad) AS total, MIN(id) AS primer_id "
         "FROM goles_partido WHERE partido_id = ? AND nombre_anotador IS NOT NULL AND TRIM(nombre_anotador) != '' "
-        "GROUP BY nombre_anotador, lado ORDER BY id ASC",
+        "GROUP BY nombre_anotador, lado ORDER BY primer_id ASC",
         (p["id"],),
     ).fetchall()
     goles_html = ""
