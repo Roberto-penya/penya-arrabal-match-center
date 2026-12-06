@@ -12,6 +12,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+EXCEL_USUARIOS_PATH = os.path.join(BASE_DIR, "usuarios_penya_arrabal.xlsx")
 ZONA_CLUB = ZoneInfo("Europe/Madrid")
 
 
@@ -135,7 +136,58 @@ def hash_pass(pwd: str) -> str:
     return hashlib.sha256(pwd.strip().encode("utf-8")).hexdigest()
 
 
+def sincronizar_excel_usuarios():
+    try:
+        import openpyxl
+    except ImportError:
+        return False
+
+    try:
+        c = get_conn()
+        filas = c.execute(
+            "SELECT id, nombre_apellidos, usuario, rol, detalle_vinculo, fecha_registro, ultimo_acceso "
+            "FROM usuarios_club ORDER BY id ASC"
+        ).fetchall()
+        c.close()
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Usuarios"
+        ws.append(
+            [
+                "ID",
+                "Nombre y Apellidos",
+                "Usuario",
+                "Rol",
+                "Detalle Vinculo",
+                "Fecha Registro",
+                "Ultimo Acceso",
+            ]
+        )
+        for f in filas:
+            ws.append(
+                [
+                    f["id"],
+                    f["nombre_apellidos"],
+                    f["usuario"],
+                    f["rol"],
+                    f["detalle_vinculo"],
+                    f["fecha_registro"],
+                    f.get("ultimo_acceso") or "",
+                ]
+            )
+        wb.save(EXCEL_USUARIOS_PATH)
+        return True
+    except Exception:
+        return False
+
+
 def generar_excel_usuarios_bytes():
+    sincronizar_excel_usuarios()
+    if os.path.exists(EXCEL_USUARIOS_PATH):
+        with open(EXCEL_USUARIOS_PATH, "rb") as f:
+            return f.read()
+
     try:
         import openpyxl
     except ImportError:
@@ -352,6 +404,7 @@ def init_extra_tables():
         )
     conn.commit()
     conn.close()
+    sincronizar_excel_usuarios()
 
 
 init_extra_tables()
@@ -371,6 +424,7 @@ def crear_sesion_persistente(usuario_id: int) -> str:
     )
     c.commit()
     c.close()
+    sincronizar_excel_usuarios()
     st.query_params["pa_ses"] = token
     return token
 
@@ -564,7 +618,7 @@ html, body {
 
 .block-container {
   padding-top: 1.1rem !important;
-  padding-bottom: 5.5rem !important;
+  padding-bottom: 8rem !important;
   padding-left: 1rem !important;
   padding-right: 1rem !important;
   max-width: 1140px !important;
@@ -742,6 +796,16 @@ div[data-baseweb='base-input'] button path {
   font-size: 0.9rem;
   line-height: 1.45;
   box-shadow: 0 6px 20px rgba(225,6,44,0.22);
+}
+.access-box {
+  background: linear-gradient(145deg, rgba(28,12,18,0.98) 0%, rgba(13,13,20,0.99) 100%);
+  border: 2.5px solid #E1062C;
+  border-left: 8px solid #FF1E42;
+  border-radius: 18px;
+  padding: 1.15rem 1.25rem;
+  margin-top: 0.4rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.75), 0 0 22px rgba(225,6,44,0.35);
 }
 .user-bar {
   background: rgba(20,20,30,0.96);
@@ -935,22 +999,22 @@ div[data-baseweb='base-input'] button path {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 4px 10px !important;
+  padding: 6px 10px !important;
   box-sizing: border-box !important;
 }
 .sticky-ad-bar img {
-  max-height: 58px !important;
-  max-width: 100% !important;
+  max-height: 92px !important;
+  max-width: 96vw !important;
   width: auto !important;
   height: auto !important;
   object-fit: contain !important;
   display: block !important;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
 }
 .sticky-ad-fallback {
-  min-height: 46px !important;
+  min-height: 68px !important;
   font-family: 'Rajdhani', sans-serif !important;
-  font-size: 0.98rem !important;
+  font-size: 1.08rem !important;
   font-weight: 700 !important;
   color: #FFFFFF !important;
 }
@@ -1017,7 +1081,7 @@ div.stButton > button[kind='primary'] * {
 @media (max-width: 768px) {
   .block-container {
     padding-top: 0.75rem !important;
-    padding-bottom: 5.2rem !important;
+    padding-bottom: 7.5rem !important;
     padding-left: 0.65rem !important;
     padding-right: 0.65rem !important;
   }
@@ -1080,7 +1144,7 @@ div.stButton > button[kind='primary'] * {
     letter-spacing: 0.8px !important;
   }
   .sticky-ad-bar img {
-    max-height: 52px !important;
+    max-height: 82px !important;
   }
 }
 </style>
@@ -1230,152 +1294,162 @@ if usr:
                 st.session_state["gol_pendiente_nota"] = None
                 st.rerun()
 else:
-    with st.expander(
-        "🔑 Registrarse / Iniciar sesión (opcional — se recuerda en tu móvil)"
-    ):
-        tab_reg, tab_login = st.tabs(["📝 Registrarse", "🔑 Iniciar Sesión"])
+    st.markdown(
+        '<div class="access-box">'
+        "<b>🔒 Acceso privado para usuarios del club</b><br>"
+        "Regístrate o inicia sesión para ver los partidos, resultados, goleadores y datos del club. "
+        "Todos los registros quedan guardados en <code>usuarios_penya_arrabal.xlsx</code>."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    tab_reg, tab_login = st.tabs(["📝 Registrarse", "🔑 Iniciar Sesión"])
 
-        with tab_reg:
-            r_nombre = st.text_input(
-                "Nombre y Apellidos *",
-                placeholder="Ej: Roberto García López",
-                key="reg_nom",
-            )
-            r_user = st.text_input(
-                "Usuario: Correo electrónico o teléfono móvil *",
-                placeholder="Ej: roberto@email.com o 600123456",
-                key="reg_usr",
-            )
-            c_p1, c_p2 = st.columns(2)
-            with c_p1:
-                r_pass1 = st.text_input("Contraseña *", type="password", key="reg_p1")
-            with c_p2:
-                r_pass2 = st.text_input(
-                    "Confirmar contraseña *", type="password", key="reg_p2"
-                )
-
-            r_rol = st.radio(
-                "¿Cuál es tu vínculo con el club? *",
-                [
-                    "Padre / Madre / Familiar",
-                    "Jugador / Jugadora",
-                    "Entrenador / Cuerpo Técnico",
-                ],
-                horizontal=True,
-                key="reg_rol",
+    with tab_reg:
+        r_nombre = st.text_input(
+            "Nombre y Apellidos *",
+            placeholder="Ej: Roberto García López",
+            key="reg_nom",
+        )
+        r_user = st.text_input(
+            "Usuario: Correo electrónico o teléfono móvil *",
+            placeholder="Ej: roberto@email.com o 600123456",
+            key="reg_usr",
+        )
+        c_p1, c_p2 = st.columns(2)
+        with c_p1:
+            r_pass1 = st.text_input("Contraseña *", type="password", key="reg_p1")
+        with c_p2:
+            r_pass2 = st.text_input(
+                "Confirmar contraseña *", type="password", key="reg_p2"
             )
 
-            detalle_final = ""
-            r_jugador = ""
-            clubs_unicos = sorted(
-                list(dict.fromkeys([e["entidad"] for e in equipos if e.get("entidad")]))
+        r_rol = st.radio(
+            "¿Cuál es tu vínculo con el club? *",
+            [
+                "Padre / Madre / Familiar",
+                "Jugador / Jugadora",
+                "Entrenador / Cuerpo Técnico",
+            ],
+            horizontal=True,
+            key="reg_rol",
+        )
+
+        detalle_final = ""
+        r_jugador = ""
+        clubs_unicos = sorted(
+            list(dict.fromkeys([e["entidad"] for e in equipos if e.get("entidad")]))
+        )
+
+        if r_rol == "Padre / Madre / Familiar":
+            r_jugador = st.text_input(
+                "Nombre y apellidos del jugador/a *",
+                placeholder="Ej: Marc García",
+                key="reg_jug",
+            )
+            detalle_final = f"Familiar de: {r_jugador.strip()}"
+        else:
+            etiqueta_rol_corto = (
+                "Jugador/a" if r_rol == "Jugador / Jugadora" else "Entrenador"
+            )
+            club_sel = st.selectbox(
+                "1. Selecciona el Club *",
+                clubs_unicos,
+                key="reg_club",
+            )
+            eqs_club = [e for e in equipos if e.get("entidad") == club_sel]
+            cats_club = ordenar_categorias(
+                [e.get("categoria", "") for e in eqs_club if e.get("categoria")]
+            )
+            cat_sel = st.selectbox(
+                "2. Selecciona la Categoría *",
+                cats_club,
+                key="reg_cat",
+            )
+            eqs_filtrados = [
+                e
+                for e in eqs_club
+                if _normalizar_cat(e.get("categoria", "")) == cat_sel
+            ]
+            eq_sel = st.selectbox(
+                "3. Selecciona el Equipo *",
+                eqs_filtrados,
+                format_func=lambda e: f"{e['nombre']} ({e['division']})",
+                key="reg_eq",
+            )
+            detalle_final = (
+                f"{etiqueta_rol_corto} · {club_sel} · {cat_sel} · "
+                f"{eq_sel['nombre']} ({eq_sel['division']})"
             )
 
-            if r_rol == "Padre / Madre / Familiar":
-                r_jugador = st.text_input(
-                    "Nombre y apellidos del jugador/a *",
-                    placeholder="Ej: Marc García",
-                    key="reg_jug",
-                )
-                detalle_final = f"Familiar de: {r_jugador.strip()}"
+        if st.button(
+            "Crear Cuenta y Acceder", type="primary", use_container_width=True
+        ):
+            if not r_nombre.strip() or not r_user.strip() or not r_pass1.strip():
+                st.warning("Por favor, rellena todos los campos obligatorios (*).")
+            elif r_pass1 != r_pass2:
+                st.error("Las contraseñas no coinciden. Revísalas.")
+            elif len(r_pass1.strip()) < 4:
+                st.warning("La contraseña debe tener al menos 4 caracteres.")
+            elif r_rol == "Padre / Madre / Familiar" and not r_jugador.strip():
+                st.warning("Indica el nombre del jugador/a del que eres familiar.")
+            elif r_user.strip().lower() == ADMIN_EMAIL.lower():
+                st.error("Ese correo está reservado para el administrador.")
             else:
-                etiqueta_rol_corto = (
-                    "Jugador/a" if r_rol == "Jugador / Jugadora" else "Entrenador"
-                )
-                club_sel = st.selectbox(
-                    "1. Selecciona el Club *",
-                    clubs_unicos,
-                    key="reg_club",
-                )
-                eqs_club = [e for e in equipos if e.get("entidad") == club_sel]
-                cats_club = ordenar_categorias(
-                    [e.get("categoria", "") for e in eqs_club if e.get("categoria")]
-                )
-                cat_sel = st.selectbox(
-                    "2. Selecciona la Categoría *",
-                    cats_club,
-                    key="reg_cat",
-                )
-                eqs_filtrados = [
-                    e
-                    for e in eqs_club
-                    if _normalizar_cat(e.get("categoria", "")) == cat_sel
-                ]
-                eq_sel = st.selectbox(
-                    "3. Selecciona el Equipo *",
-                    eqs_filtrados,
-                    format_func=lambda e: f"{e['nombre']} ({e['division']})",
-                    key="reg_eq",
-                )
-                detalle_final = (
-                    f"{etiqueta_rol_corto} · {club_sel} · {cat_sel} · "
-                    f"{eq_sel['nombre']} ({eq_sel['division']})"
-                )
-
-            if st.button(
-                "Crear Cuenta y Guardar Sesión", type="primary", use_container_width=True
-            ):
-                if not r_nombre.strip() or not r_user.strip() or not r_pass1.strip():
-                    st.warning("Por favor, rellena todos los campos obligatorios (*).")
-                elif r_pass1 != r_pass2:
-                    st.error("Las contraseñas no coinciden. Revísalas.")
-                elif len(r_pass1.strip()) < 4:
-                    st.warning("La contraseña debe tener al menos 4 caracteres.")
-                elif r_rol == "Padre / Madre / Familiar" and not r_jugador.strip():
-                    st.warning("Indica el nombre del jugador/a del que eres familiar.")
-                elif r_user.strip().lower() == ADMIN_EMAIL.lower():
-                    st.error("Ese correo está reservado para el administrador.")
+                existe = conn.execute(
+                    "SELECT id FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
+                    (r_user.strip(),),
+                ).fetchone()
+                if existe:
+                    st.error(
+                        "Ese correo electrónico o teléfono móvil ya está registrado. Ve a Iniciar Sesión."
+                    )
                 else:
-                    existe = conn.execute(
-                        "SELECT id FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
+                    ahora_reg = ahora_club().strftime("%Y-%m-%d %H:%M")
+                    conn.execute(
+                        "INSERT INTO usuarios_club (nombre_apellidos, usuario, password_hash, rol, detalle_vinculo, fecha_registro, ultimo_acceso) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            r_nombre.strip(),
+                            r_user.strip(),
+                            hash_pass(r_pass1),
+                            r_rol,
+                            detalle_final,
+                            ahora_reg,
+                            ahora_reg,
+                        ),
+                    )
+                    conn.commit()
+                    sincronizar_excel_usuarios()
+                    nuevo_u = conn.execute(
+                        "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
                         (r_user.strip(),),
                     ).fetchone()
-                    if existe:
-                        st.error(
-                            "Ese correo electrónico o teléfono móvil ya está registrado. Ve a Iniciar Sesión."
-                        )
-                    else:
-                        ahora_reg = ahora_club().strftime("%Y-%m-%d %H:%M")
-                        conn.execute(
-                            "INSERT INTO usuarios_club (nombre_apellidos, usuario, password_hash, rol, detalle_vinculo, fecha_registro, ultimo_acceso) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                            (
-                                r_nombre.strip(),
-                                r_user.strip(),
-                                hash_pass(r_pass1),
-                                r_rol,
-                                detalle_final,
-                                ahora_reg,
-                                ahora_reg,
-                            ),
-                        )
-                        conn.commit()
-                        nuevo_u = conn.execute(
-                            "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
-                            (r_user.strip(),),
-                        ).fetchone()
-                        st.session_state["usuario_activo"] = nuevo_u
-                        crear_sesion_persistente(nuevo_u["id"])
-                        st.rerun()
+                    st.session_state["usuario_activo"] = nuevo_u
+                    crear_sesion_persistente(nuevo_u["id"])
+                    st.rerun()
 
-        with tab_login:
-            u_log = st.text_input(
-                "Usuario (Correo electrónico o teléfono móvil)", key="log_user"
-            )
-            p_log = st.text_input("Contraseña", type="password", key="log_pass")
-            if st.button("Entrar", type="primary", use_container_width=True):
-                if not u_log.strip() or not p_log.strip():
-                    st.warning("Introduce tu usuario y contraseña.")
+    with tab_login:
+        u_log = st.text_input(
+            "Usuario (Correo electrónico o teléfono móvil)", key="log_user"
+        )
+        p_log = st.text_input("Contraseña", type="password", key="log_pass")
+        if st.button("Entrar", type="primary", use_container_width=True):
+            if not u_log.strip() or not p_log.strip():
+                st.warning("Introduce tu usuario y contraseña.")
+            else:
+                row_u = conn.execute(
+                    "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?) AND password_hash = ?",
+                    (u_log.strip(), hash_pass(p_log)),
+                ).fetchone()
+                if row_u:
+                    st.session_state["usuario_activo"] = row_u
+                    crear_sesion_persistente(row_u["id"])
+                    st.rerun()
                 else:
-                    row_u = conn.execute(
-                        "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?) AND password_hash = ?",
-                        (u_log.strip(), hash_pass(p_log)),
-                    ).fetchone()
-                    if row_u:
-                        st.session_state["usuario_activo"] = row_u
-                        crear_sesion_persistente(row_u["id"])
-                        st.rerun()
-                    else:
-                        st.error("Usuario o contraseña incorrectos.")
+                    st.error("Usuario o contraseña incorrectos.")
+
+    st.markdown(get_ad_banner_html(), unsafe_allow_html=True)
+    conn.close()
+    st.stop()
 
 
 def confirmar_y_cerrar_partido(partido_id, gl_final=None, gv_final=None):
@@ -1645,7 +1719,9 @@ def render_menu_administrador():
         lista_u = conn.execute(
             "SELECT id, nombre_apellidos, usuario, rol, detalle_vinculo, fecha_registro, ultimo_acceso FROM usuarios_club ORDER BY id DESC"
         ).fetchall()
-        st.caption(f"Total cuentas registradas: {len(lista_u)}")
+        st.caption(
+            f"Total cuentas registradas: {len(lista_u)} · Archivo: {EXCEL_USUARIOS_PATH}"
+        )
         excel_bytes = generar_excel_usuarios_bytes()
         if excel_bytes is not None:
             st.download_button(
@@ -1673,6 +1749,7 @@ def render_menu_administrador():
                             "DELETE FROM usuarios_club WHERE id = ?", (u["id"],)
                         )
                         conn.commit()
+                        sincronizar_excel_usuarios()
                         st.rerun()
 
     st.markdown("</div>", unsafe_allow_html=True)
