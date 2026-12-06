@@ -514,6 +514,15 @@ div[data-baseweb='base-input'] button path {
   margin: 0.4rem 0 0 0;
   line-height: 1.35;
 }
+.install-box {
+  background: rgba(225,6,44,0.14);
+  border: 1px solid rgba(225,6,44,0.65);
+  border-radius: 16px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.15rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
 .user-bar {
   background: rgba(20,20,30,0.95);
   border: 1px solid rgba(225,6,44,0.55);
@@ -772,6 +781,15 @@ HERO_HTML = (
     + "</div></div>"
 )
 st.markdown(HERO_HTML, unsafe_allow_html=True)
+
+INSTALL_GUIDE_HTML = (
+    '<div class="install-box">'
+    "<b>📲 ¿Quieres tener el acceso directo en tu móvil?</b><br>"
+    "• <b>Android (Chrome):</b> pulsa los tres puntos <b>⋮</b> (arriba a la derecha) y elige <b>Añadir a pantalla de inicio</b> (o <i>Instalar aplicación</i>).<br>"
+    "• <b>iPhone (Safari):</b> pulsa el botón <b>Compartir</b> y elige <b>Añadir a pantalla de inicio</b>."
+    "</div>"
+)
+st.markdown(INSTALL_GUIDE_HTML, unsafe_allow_html=True)
 
 conn = get_conn()
 equipos = conn.execute("SELECT * FROM equipos ORDER BY entidad, id").fetchall()
