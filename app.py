@@ -4,10 +4,55 @@ import io
 import os
 import sqlite3
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import psycopg2
 import psycopg2.extras
 import streamlit as st
 import streamlit.components.v1 as components
+
+ZONA_CLUB = ZoneInfo("Europe/Madrid")
+
+
+def ahora_club() -> datetime:
+    return datetime.now(ZONA_CLUB).replace(tzinfo=None)
+
+
+ORDEN_CATEGORIAS = [
+    "Prebenjamín",
+    "Benjamín",
+    "Alevín",
+    "Infantil",
+    "Cadete",
+    "Juvenil",
+]
+
+
+def _normalizar_cat(cat_texto: str) -> str:
+    txt = (cat_texto or "").strip()
+    low = txt.lower().replace("í", "i").replace("é", "e")
+    mapa = {
+        "prebenjamin": "Prebenjamín",
+        "benjamin": "Benjamín",
+        "alevin": "Alevín",
+        "infantil": "Infantil",
+        "cadete": "Cadete",
+        "juvenil": "Juvenil",
+    }
+    return mapa.get(low, txt)
+
+
+def ordenar_categorias(lista_cats):
+    limpias = []
+    vistas = set()
+    for c in lista_cats:
+        norm = _normalizar_cat(c)
+        if norm and norm not in vistas:
+            vistas.add(norm)
+            limpias.append(norm)
+    ordenadas = [c for c in ORDEN_CATEGORIAS if c in limpias]
+    resto = sorted([c for c in limpias if c not in ORDEN_CATEGORIAS])
+    return ordenadas + resto
+
 
 PAGE_ICON_PATH = next(
     (
@@ -239,7 +284,7 @@ def init_extra_tables():
                 hash_pass(ADMIN_PASS),
                 "Administrador",
                 "Administrador General U.D. Penya Arrabal",
-                datetime.now().strftime("%Y-%m-%d %H:%M"),
+                ahora_club().strftime("%Y-%m-%d %H:%M"),
             ),
         )
     else:
@@ -807,176 +852,166 @@ if not equipos:
 if "usuario_activo" not in st.session_state:
     st.session_state["usuario_activo"] = None
 
-if st.session_state["usuario_activo"] is None:
-    st.markdown("### 🔐 Acceso de Familias, Jugadores, Cuerpo Técnico y Administración")
-    st.caption(
-        "El registro es libre y gratuito. Crea tu cuenta en 20 segundos para actualizar resultados/goleadores en tiempo real y consultar la temporada."
-    )
-    tab_login, tab_reg = st.tabs(
-        ["🔑 Iniciar Sesión", "📝 Registrarse (Nuevo Usuario)"]
-    )
-
-    with tab_login:
-        u_log = st.text_input(
-            "Usuario (Correo electrónico o teléfono móvil)", key="log_user"
-        )
-        p_log = st.text_input("Contraseña", type="password", key="log_pass")
-        if st.button("Entrar al Match Center", type="primary", use_container_width=True):
-            if not u_log.strip() or not p_log.strip():
-                st.warning("Introduce tu usuario y contraseña.")
-            else:
-                row_u = conn.execute(
-                    "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?) AND password_hash = ?",
-                    (u_log.strip(), hash_pass(p_log)),
-                ).fetchone()
-                if row_u:
-                    st.session_state["usuario_activo"] = row_u
-                    st.rerun()
-                else:
-                    st.error(
-                        "Usuario o contraseña incorrectos. Si aún no tienes cuenta, regístrate en la pestaña de al lado."
-                    )
-
-    with tab_reg:
-        r_nombre = st.text_input(
-            "Nombre y Apellidos *",
-            placeholder="Ej: Roberto García López",
-            key="reg_nom",
-        )
-        r_user = st.text_input(
-            "Usuario: Correo electrónico o teléfono móvil *",
-            placeholder="Ej: roberto@email.com o 600123456",
-            key="reg_usr",
-        )
-        c_p1, c_p2 = st.columns(2)
-        with c_p1:
-            r_pass1 = st.text_input("Contraseña *", type="password", key="reg_p1")
-        with c_p2:
-            r_pass2 = st.text_input(
-                "Confirmar contraseña *", type="password", key="reg_p2"
-            )
-
-        r_rol = st.radio(
-            "¿Cuál es tu vínculo con el club? *",
-            [
-                "Padre / Madre / Familiar",
-                "Jugador / Jugadora",
-                "Entrenador / Cuerpo Técnico",
-            ],
-            horizontal=True,
-            key="reg_rol",
-        )
-
-        detalle_final = ""
-        r_jugador = ""
-        cats_unicas = sorted(
-            list(dict.fromkeys([e["categoria"] for e in equipos if e.get("categoria")]))
-        )
-
-        if r_rol == "Padre / Madre / Familiar":
-            r_jugador = st.text_input(
-                "Nombre y apellidos del jugador/a *",
-                placeholder="Ej: Marc García",
-                key="reg_jug",
-            )
-            detalle_final = f"Familiar de: {r_jugador.strip()}"
-        elif r_rol == "Jugador / Jugadora":
-            st.markdown("**Selecciona tu equipo en el club:**")
-            c_j1, c_j2 = st.columns(2)
-            with c_j1:
-                cat_jug_sel = st.selectbox(
-                    "Categoría (Cadete, Infantil, Alevín, Benjamín...)",
-                    cats_unicas,
-                    key="reg_jug_cat",
-                )
-            eqs_jug_cat = [e for e in equipos if e.get("categoria") == cat_jug_sel]
-            with c_j2:
-                eq_jug_sel = st.selectbox(
-                    "Equipo y División",
-                    eqs_jug_cat,
-                    format_func=lambda e: f"{e['nombre']} ({e['division']})",
-                    key="reg_jug_eq",
-                )
-            detalle_final = f"Jugador/a · {cat_jug_sel} · {eq_jug_sel['nombre']} ({eq_jug_sel['division']})"
-        else:
-            st.markdown("**Selecciona el equipo al que perteneces:**")
-            c_e1, c_e2 = st.columns(2)
-            with c_e1:
-                cat_sel = st.selectbox(
-                    "Categoría (Cadete, Infantil, Alevín...)",
-                    cats_unicas,
-                    key="reg_cat",
-                )
-            eqs_cat = [e for e in equipos if e.get("categoria") == cat_sel]
-            with c_e2:
-                eq_ent_sel = st.selectbox(
-                    "Equipo y División",
-                    eqs_cat,
-                    format_func=lambda e: f"{e['nombre']} ({e['division']})",
-                    key="reg_eq_ent",
-                )
-            detalle_final = f"Entrenador · {cat_sel} · {eq_ent_sel['nombre']} ({eq_ent_sel['division']})"
-
-        if st.button("Crear Cuenta y Acceder", type="primary", use_container_width=True):
-            if not r_nombre.strip() or not r_user.strip() or not r_pass1.strip():
-                st.warning("Por favor, rellena todos los campos obligatorios (*).")
-            elif r_pass1 != r_pass2:
-                st.error("Las contraseñas no coinciden. Revísalas.")
-            elif len(r_pass1.strip()) < 4:
-                st.warning("La contraseña debe tener al menos 4 caracteres.")
-            elif r_rol == "Padre / Madre / Familiar" and not r_jugador.strip():
-                st.warning("Indica el nombre del jugador/a.")
-            elif r_user.strip().lower() == ADMIN_EMAIL.lower():
-                st.error("Ese correo está reservado para el administrador.")
-            else:
-                existe = conn.execute(
-                    "SELECT id FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
-                    (r_user.strip(),),
-                ).fetchone()
-                if existe:
-                    st.error(
-                        "Ese correo electrónico o teléfono móvil ya está registrado. Ve a Iniciar Sesión."
-                    )
-                else:
-                    ahora_reg = datetime.now().strftime("%Y-%m-%d %H:%M")
-                    conn.execute(
-                        "INSERT INTO usuarios_club (nombre_apellidos, usuario, password_hash, rol, detalle_vinculo, fecha_registro) VALUES (?, ?, ?, ?, ?, ?)",
-                        (
-                            r_nombre.strip(),
-                            r_user.strip(),
-                            hash_pass(r_pass1),
-                            r_rol,
-                            detalle_final,
-                            ahora_reg,
-                        ),
-                    )
-                    conn.commit()
-                    nuevo_u = conn.execute(
-                        "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
-                        (r_user.strip(),),
-                    ).fetchone()
-                    st.session_state["usuario_activo"] = nuevo_u
-                    st.rerun()
-
-    conn.close()
-    st.stop()
-
 usr = st.session_state["usuario_activo"]
-es_admin = (usr["rol"] == "Administrador") or (
-    usr["usuario"].strip().lower() == ADMIN_EMAIL.lower()
+es_admin = bool(usr) and (
+    (usr["rol"] == "Administrador")
+    or (usr["usuario"].strip().lower() == ADMIN_EMAIL.lower())
 )
 
-c_u1, c_u2 = st.columns([4, 1])
-with c_u1:
-    rol_tag = "👑 ADMINISTRADOR" if es_admin else f"👤 {usr['rol']}"
-    st.markdown(
-        f'<div class="user-bar">{rol_tag} · <b>{usr["nombre_apellidos"]}</b> · <span style="color:#FF6B85;">{usr["detalle_vinculo"]}</span></div>',
-        unsafe_allow_html=True,
-    )
-with c_u2:
-    if st.button("🚪 Cerrar sesión", use_container_width=True):
-        st.session_state["usuario_activo"] = None
-        st.rerun()
+if usr:
+    c_u1, c_u2 = st.columns([4, 1])
+    with c_u1:
+        rol_tag = "👑 ADMINISTRADOR" if es_admin else f"👤 {usr['rol']}"
+        st.markdown(
+            f'<div class="user-bar">{rol_tag} · <b>{usr["nombre_apellidos"]}</b> · <span style="color:#FF6B85;">{usr["detalle_vinculo"]}</span></div>',
+            unsafe_allow_html=True,
+        )
+    with c_u2:
+        if st.button("🚪 Cerrar sesión", use_container_width=True):
+            st.session_state["usuario_activo"] = None
+            st.rerun()
+else:
+    with st.expander("📝 Registrarse o Iniciar Sesión"):
+        tab_reg, tab_login = st.tabs(
+            ["📝 Registrarse (Nuevo Usuario)", "🔑 Iniciar Sesión"]
+        )
+
+        with tab_reg:
+            r_nombre = st.text_input(
+                "Nombre y Apellidos *",
+                placeholder="Ej: Roberto García López",
+                key="reg_nom",
+            )
+            r_user = st.text_input(
+                "Usuario: Correo electrónico o teléfono móvil *",
+                placeholder="Ej: roberto@email.com o 600123456",
+                key="reg_usr",
+            )
+            c_p1, c_p2 = st.columns(2)
+            with c_p1:
+                r_pass1 = st.text_input("Contraseña *", type="password", key="reg_p1")
+            with c_p2:
+                r_pass2 = st.text_input(
+                    "Confirmar contraseña *", type="password", key="reg_p2"
+                )
+
+            r_rol = st.radio(
+                "¿Cuál es tu vínculo con el club? *",
+                [
+                    "Padre / Madre / Familiar",
+                    "Jugador / Jugadora",
+                    "Entrenador / Cuerpo Técnico",
+                ],
+                horizontal=True,
+                key="reg_rol",
+            )
+
+            detalle_final = ""
+            r_jugador = ""
+            clubs_unicos = sorted(
+                list(dict.fromkeys([e["entidad"] for e in equipos if e.get("entidad")]))
+            )
+
+            if r_rol == "Padre / Madre / Familiar":
+                r_jugador = st.text_input(
+                    "Nombre y apellidos del jugador/a *",
+                    placeholder="Ej: Marc García",
+                    key="reg_jug",
+                )
+                detalle_final = f"Familiar de: {r_jugador.strip()}"
+            else:
+                etiqueta_rol_corto = (
+                    "Jugador/a" if r_rol == "Jugador / Jugadora" else "Entrenador"
+                )
+                club_sel = st.selectbox(
+                    "1. Selecciona el Club *",
+                    clubs_unicos,
+                    key="reg_club",
+                )
+                eqs_club = [e for e in equipos if e.get("entidad") == club_sel]
+                cats_club = ordenar_categorias(
+                    [e.get("categoria", "") for e in eqs_club if e.get("categoria")]
+                )
+                cat_sel = st.selectbox(
+                    "2. Selecciona la Categoría *",
+                    cats_club,
+                    key="reg_cat",
+                )
+                eqs_filtrados = [
+                    e
+                    for e in eqs_club
+                    if _normalizar_cat(e.get("categoria", "")) == cat_sel
+                ]
+                eq_sel = st.selectbox(
+                    "3. Selecciona el Equipo *",
+                    eqs_filtrados,
+                    format_func=lambda e: f"{e['nombre']} ({e['division']})",
+                    key="reg_eq",
+                )
+                detalle_final = (
+                    f"{etiqueta_rol_corto} · {club_sel} · {cat_sel} · "
+                    f"{eq_sel['nombre']} ({eq_sel['division']})"
+                )
+
+            if st.button("Crear Cuenta", type="primary", use_container_width=True):
+                if not r_nombre.strip() or not r_user.strip() or not r_pass1.strip():
+                    st.warning("Por favor, rellena todos los campos obligatorios (*).")
+                elif r_pass1 != r_pass2:
+                    st.error("Las contraseñas no coinciden. Revísalas.")
+                elif len(r_pass1.strip()) < 4:
+                    st.warning("La contraseña debe tener al menos 4 caracteres.")
+                elif r_rol == "Padre / Madre / Familiar" and not r_jugador.strip():
+                    st.warning("Indica el nombre del jugador/a del que eres familiar.")
+                elif r_user.strip().lower() == ADMIN_EMAIL.lower():
+                    st.error("Ese correo está reservado para el administrador.")
+                else:
+                    existe = conn.execute(
+                        "SELECT id FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
+                        (r_user.strip(),),
+                    ).fetchone()
+                    if existe:
+                        st.error(
+                            "Ese correo electrónico o teléfono móvil ya está registrado. Ve a Iniciar Sesión."
+                        )
+                    else:
+                        ahora_reg = ahora_club().strftime("%Y-%m-%d %H:%M")
+                        conn.execute(
+                            "INSERT INTO usuarios_club (nombre_apellidos, usuario, password_hash, rol, detalle_vinculo, fecha_registro) VALUES (?, ?, ?, ?, ?, ?)",
+                            (
+                                r_nombre.strip(),
+                                r_user.strip(),
+                                hash_pass(r_pass1),
+                                r_rol,
+                                detalle_final,
+                                ahora_reg,
+                            ),
+                        )
+                        conn.commit()
+                        nuevo_u = conn.execute(
+                            "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?)",
+                            (r_user.strip(),),
+                        ).fetchone()
+                        st.session_state["usuario_activo"] = nuevo_u
+                        st.rerun()
+
+        with tab_login:
+            u_log = st.text_input(
+                "Usuario (Correo electrónico o teléfono móvil)", key="log_user"
+            )
+            p_log = st.text_input("Contraseña", type="password", key="log_pass")
+            if st.button("Entrar", type="primary", use_container_width=True):
+                if not u_log.strip() or not p_log.strip():
+                    st.warning("Introduce tu usuario y contraseña.")
+                else:
+                    row_u = conn.execute(
+                        "SELECT * FROM usuarios_club WHERE LOWER(usuario) = LOWER(?) AND password_hash = ?",
+                        (u_log.strip(), hash_pass(p_log)),
+                    ).fetchone()
+                    if row_u:
+                        st.session_state["usuario_activo"] = row_u
+                        st.rerun()
+                    else:
+                        st.error("Usuario o contraseña incorrectos.")
 
 
 def sincronizar_goles_partido(partido_id):
@@ -1112,7 +1147,7 @@ def registrar_cambio_en_tiempo_real(
             goleador_nombre,
             int(goles_nuestros_prop) if goleador_id else 0,
             nota.strip() if nota else "",
-            datetime.now().strftime("%Y-%m-%d %H:%M"),
+            ahora_club().strftime("%Y-%m-%d %H:%M"),
         ),
     )
 
@@ -1192,56 +1227,7 @@ def confirmar_y_cerrar_partido(
     )
     c.execute(
         "UPDATE propuestas_partido SET estado = 'Verificada', fecha_revision = ? WHERE partido_id = ? AND estado = 'Pendiente'",
-        (datetime.now().strftime("%Y-%m-%d %H:%M"), partido_id),
-    )
-    c.commit()
-    c.close()
-
-
-def aprobar_propuesta(prop_id, gl_final, gv_final, goleador_id, goles_nuestros_final):
-    c = get_conn()
-    prop = c.execute(
-        "SELECT * FROM propuestas_partido WHERE id = ?", (prop_id,)
-    ).fetchone()
-    if not prop:
-        c.close()
-        return
-
-    partido_id = prop["partido_id"]
-    p = c.execute("SELECT * FROM partidos WHERE id = ?", (partido_id,)).fetchone()
-    if p:
-        if goleador_id and goles_nuestros_final and goles_nuestros_final > 0:
-            row_gp = c.execute(
-                "SELECT id, cantidad FROM goles_partido WHERE partido_id = ? AND jugador_id = ?",
-                (partido_id, goleador_id),
-            ).fetchone()
-            actual_gp = row_gp["cantidad"] if row_gp else 0
-            nuevo_gp = actual_gp + int(goles_nuestros_final)
-            if row_gp:
-                c.execute(
-                    "UPDATE goles_partido SET cantidad = ? WHERE id = ?",
-                    (nuevo_gp, row_gp["id"]),
-                )
-            else:
-                c.execute(
-                    "INSERT INTO goles_partido (partido_id, jugador_id, cantidad) VALUES (?, ?, ?)",
-                    (partido_id, goleador_id, int(goles_nuestros_final)),
-                )
-            c.execute(
-                "UPDATE jugadores SET goles_temporada = COALESCE(goles_temporada, 0) + ? WHERE id = ?",
-                (int(goles_nuestros_final), goleador_id),
-            )
-
-        if gl_final is not None and gv_final is not None:
-            nuevo_est = "Cerrado" if p.get("cerrado") else "Jugado"
-            c.execute(
-                "UPDATE partidos SET goles_local = ?, goles_visitante = ?, estado = ? WHERE id = ?",
-                (int(gl_final), int(gv_final), nuevo_est, partido_id),
-            )
-
-    c.execute(
-        "UPDATE propuestas_partido SET estado = 'Verificada', fecha_revision = ? WHERE id = ?",
-        (datetime.now().strftime("%Y-%m-%d %H:%M"), prop_id),
+        (ahora_club().strftime("%Y-%m-%d %H:%M"), partido_id),
     )
     c.commit()
     c.close()
@@ -1251,7 +1237,7 @@ def rechazar_propuesta(prop_id):
     c = get_conn()
     c.execute(
         "UPDATE propuestas_partido SET estado = 'Rechazada', fecha_revision = ? WHERE id = ?",
-        (datetime.now().strftime("%Y-%m-%d %H:%M"), prop_id),
+        (ahora_club().strftime("%Y-%m-%d %H:%M"), prop_id),
     )
     c.commit()
     c.close()
@@ -1330,6 +1316,10 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
         return
 
     if not es_admin:
+        autor_id = usr["id"] if usr else None
+        autor_nom = usr["nombre_apellidos"] if usr else "Invitado / Público"
+        autor_rol = usr["rol"] if usr else "Público"
+
         titulo_exp = (
             f"⚡ Actualizar resultado o goleador en vivo · {nombre_equipo_corto} vs {p['rival']}"
         )
@@ -1355,7 +1345,9 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                     )
                 c3, c4 = st.columns([1.6, 0.8])
                 with c3:
-                    opciones_jug = [{"id": None, "nombre": "(Sin goleador / solo marcador)"}] + list(jugadores)
+                    opciones_jug = [
+                        {"id": None, "nombre": "(Sin goleador / solo marcador)"}
+                    ] + list(jugadores)
                     jug_p = st.selectbox(
                         "Goleador Penya Arrabal",
                         opciones_jug,
@@ -1376,9 +1368,9 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                 ):
                     registrar_cambio_en_tiempo_real(
                         partido_id=p["id"],
-                        usuario_id=usr["id"],
-                        autor_nombre=usr["nombre_apellidos"],
-                        autor_rol=usr["rol"],
+                        usuario_id=autor_id,
+                        autor_nombre=autor_nom,
+                        autor_rol=autor_rol,
                         gl_prop=int(gl_p),
                         gv_prop=int(gv_p),
                         goleador_id=jug_p["id"],
@@ -1387,7 +1379,7 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
                         nota=nota_p,
                     )
                     st.success(
-                        "Marcador actualizado en tiempo real. Queda pendiente de tu confirmación final con el acta."
+                        "Marcador actualizado en tiempo real. Queda pendiente de confirmación final con el acta."
                     )
                     st.rerun()
         return
@@ -1500,7 +1492,7 @@ tabs_obj = st.tabs(nombres_tabs)
 tab_semana, tab_equipo, tab_goleadores = tabs_obj[0], tabs_obj[1], tabs_obj[2]
 
 with tab_semana:
-    ahora = datetime.now()
+    ahora = ahora_club()
     lunes_actual = (ahora - timedelta(days=ahora.weekday())).replace(
         hour=0, minute=0, second=0, microsecond=0
     )
@@ -1509,6 +1501,7 @@ with tab_semana:
         desplazamiento = st.selectbox(
             "Semana:",
             [0, -1, 1, 2],
+            index=0,
             format_func=lambda d: "Esta semana (en curso)"
             if d == 0
             else (
@@ -1529,7 +1522,7 @@ with tab_semana:
     with c_sem3:
         solo_hoy = st.selectbox("Estado:", ["Todos", "Con marcador", "Pendientes"])
     st.caption(
-        f"Ventana semanal: Lunes {lunes_ini.strftime('%d/%m/%Y')} 00:00 ➔ Lunes {lunes_fin.strftime('%d/%m/%Y')} 00:00 (hasta domingo {domingo_str})."
+        f"Semana activa automática (lunes a domingo): Lunes {lunes_ini.strftime('%d/%m/%Y')} ➔ Domingo {domingo_str} (cambia al llegar el lunes 00:00)."
     )
     query_sem = (
         "SELECT p.*, e.nombre AS equipo_nombre, e.entidad, e.division "
