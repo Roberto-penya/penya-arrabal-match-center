@@ -7,10 +7,27 @@ from datetime import datetime, timedelta
 import psycopg2
 import psycopg2.extras
 import streamlit as st
+import streamlit.components.v1 as components
+
+PAGE_ICON_PATH = next(
+    (
+        ruta
+        for ruta in [
+            "escudo.png",
+            "escudo.jpg",
+            "escudo.jpeg",
+            "escudo.webp",
+            "static/escudo.png",
+            "static/escudo.jpg",
+        ]
+        if os.path.exists(ruta)
+    ),
+    "⚽",
+)
 
 st.set_page_config(
-    page_title="U.D. Penya Arrabal - Match Center",
-    page_icon="⚽",
+    page_title="U.D. Penya Arrabal",
+    page_icon=PAGE_ICON_PATH,
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -237,7 +254,7 @@ def init_extra_tables():
 init_extra_tables()
 
 
-def get_escudo_html():
+def get_escudo_data():
     rutas = [
         "escudo.png",
         "escudo.jpg",
@@ -251,27 +268,90 @@ def get_escudo_html():
             with open(ruta, "rb") as f:
                 b64 = base64.b64encode(f.read()).decode()
             mime = "image/png" if ruta.lower().endswith("png") else "image/jpeg"
-            return (
-                '<div class="crest-box"><img src="data:'
-                + mime
-                + ";base64,"
-                + b64
-                + '" style="width:86px;height:86px;object-fit:contain;display:block;"></div>'
-            )
+            return mime, b64
+    return None, None
+
+
+def get_escudo_html():
+    mime, b64 = get_escudo_data()
+    if b64:
+        return (
+            '<div class="crest-box"><img src="data:'
+            + mime
+            + ";base64,"
+            + b64
+            + '" class="crest-img"></div>'
+        )
     return (
-        '<div class="crest-box" style="width:84px;height:84px;display:flex;'
-        "align-items:center;justify-content:center;font-weight:900;"
-        'color:#fff;font-size:26px;">PA</div>'
+        '<div class="crest-box crest-fallback">PA</div>'
     )
 
+
+def inject_mobile_app_icons():
+    mime, b64 = get_escudo_data()
+    if not b64:
+        return
+    data_uri = f"data:{mime};base64,{b64}"
+    js = f"""
+    <script>
+    (function() {{
+        try {{
+            const doc = window.parent.document;
+            const head = doc.head;
+            const iconUrl = "{data_uri}";
+
+            function setMeta(name, content) {{
+                let tag = head.querySelector('meta[name="' + name + '"]');
+                if (!tag) {{
+                    tag = doc.createElement('meta');
+                    tag.setAttribute('name', name);
+                    head.appendChild(tag);
+                }}
+                tag.setAttribute('content', content);
+            }}
+
+            function setLink(rel, href) {{
+                let link = head.querySelector('link[rel="' + rel + '"]');
+                if (!link) {{
+                    link = doc.createElement('link');
+                    link.setAttribute('rel', rel);
+                    head.appendChild(link);
+                }}
+                link.setAttribute('href', href);
+            }}
+
+            setMeta('apple-mobile-web-app-capable', 'yes');
+            setMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+            setMeta('apple-mobile-web-app-title', 'Penya Arrabal');
+            setMeta('mobile-web-app-capable', 'yes');
+            setMeta('application-name', 'Penya Arrabal');
+            setMeta('theme-color', '#09090D');
+
+            setLink('apple-touch-icon', iconUrl);
+            setLink('icon', iconUrl);
+            setLink('shortcut icon', iconUrl);
+        }} catch (e) {{}}
+    }})();
+    </script>
+    """
+    components.html(js, height=0, width=0)
+
+
+inject_mobile_app_icons()
 
 CSS_CODE = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap');
 
+html, body {
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
+}
+
 .stApp, [data-testid='stAppViewContainer'], [data-testid='stHeader'], [data-testid='stMain'] {
   background: radial-gradient(circle at 50% 0%, #1C070D 0%, #09090D 42%, #050508 100%) !important;
   color: #FFFFFF !important;
+  overflow-x: hidden !important;
 }
 
 .stApp p, .stApp span, .stApp label, .stApp div, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp li, .stApp small {
@@ -279,8 +359,10 @@ CSS_CODE = """
 }
 
 .block-container {
-  padding-top: 1.2rem !important;
+  padding-top: 1.1rem !important;
   padding-bottom: 3.5rem !important;
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
   max-width: 1140px !important;
 }
 
@@ -366,14 +448,16 @@ div[data-baseweb='base-input'] button path {
 
 .hero-banner {
   background: linear-gradient(135deg, rgba(225,6,44,0.28) 0%, rgba(16,16,24,0.92) 48%, rgba(8,8,12,0.98) 100%);
-  padding: 1.5rem 2rem;
+  padding: 1.4rem 1.75rem;
   border-radius: 22px;
   border: 1px solid rgba(225,6,44,0.65);
   box-shadow: 0 0 40px rgba(225,6,44,0.28);
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
+  gap: 1.4rem;
+  margin-bottom: 1.35rem;
+  width: 100%;
+  box-sizing: border-box;
 }
 .crest-box {
   background: linear-gradient(145deg, #1A1A24, #0D0D12);
@@ -383,53 +467,77 @@ div[data-baseweb='base-input'] button path {
   box-shadow: 0 0 25px rgba(225,6,44,0.65);
   flex-shrink: 0;
 }
+.crest-img {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  display: block;
+}
+.crest-fallback {
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  color: #FFFFFF;
+  font-size: 26px;
+}
+.hero-text {
+  min-width: 0;
+  flex: 1;
+}
 .hero-kicker {
   font-family: 'Rajdhani', sans-serif;
   color: #FFFFFF !important;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  letter-spacing: 3px;
+  letter-spacing: 2.5px;
   text-transform: uppercase;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.25rem;
 }
 .hero-title {
   font-family: 'Orbitron', sans-serif;
-  font-size: 2.25rem;
+  font-size: 2.15rem;
   font-weight: 900;
   margin: 0;
-  line-height: 1.1;
-  letter-spacing: 1.5px;
+  line-height: 1.12;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
   color: #FFFFFF !important;
   text-shadow: 0 0 22px rgba(225,6,44,0.75);
+  word-break: keep-all;
 }
 .hero-sub {
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   color: #FFFFFF !important;
   margin: 0.4rem 0 0 0;
+  line-height: 1.35;
 }
 .user-bar {
   background: rgba(20,20,30,0.95);
   border: 1px solid rgba(225,6,44,0.55);
   border-radius: 14px;
-  padding: 0.65rem 1.1rem;
-  margin-bottom: 1.1rem;
-  font-size: 0.9rem;
+  padding: 0.65rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.88rem;
   color: #FFFFFF !important;
+  word-wrap: break-word;
 }
 
 .stTabs [data-baseweb='tab-list'] {
-  gap: 10px;
+  gap: 8px;
   background-color: #101018 !important;
-  padding: 7px;
+  padding: 6px;
   border-radius: 16px;
   border: 1px solid rgba(225,6,44,0.45);
+  flex-wrap: wrap !important;
 }
 .stTabs [data-baseweb='tab'] {
   border-radius: 12px;
-  padding: 10px 20px;
+  padding: 9px 14px;
   font-family: 'Rajdhani', sans-serif;
-  font-size: 1.08rem;
+  font-size: 1.02rem;
   font-weight: 700;
   background: transparent !important;
 }
@@ -444,13 +552,13 @@ div[data-baseweb='base-input'] button path {
 
 .day-header {
   font-family: 'Orbitron', sans-serif;
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 700;
   color: #FFFFFF !important;
   text-transform: uppercase;
-  letter-spacing: 1.5px;
-  margin: 1.5rem 0 0.75rem 0;
-  padding: 0.45rem 1rem;
+  letter-spacing: 1.2px;
+  margin: 1.35rem 0 0.7rem 0;
+  padding: 0.45rem 0.9rem;
   border-left: 4px solid #E1062C;
   background: linear-gradient(90deg, rgba(225,6,44,0.24) 0%, rgba(19,19,28,0.4) 65%, transparent 100%);
   border-radius: 0 10px 10px 0;
@@ -460,27 +568,39 @@ div[data-baseweb='base-input'] button path {
   border: 1px solid rgba(255,255,255,0.14);
   border-left: 5px solid #E1062C;
   border-radius: 16px;
-  padding: 1rem 1.35rem;
+  padding: 0.95rem 1.15rem;
   margin-bottom: 0.5rem;
   box-shadow: 0 10px 28px rgba(0,0,0,0.6);
 }
 .match-meta {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: #FFFFFF !important;
   font-weight: 600;
   margin-bottom: 0.6rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 .scoreboard {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  font-size: 1.15rem;
+  gap: 0.75rem;
+  font-size: 1.08rem;
   font-weight: 800;
+}
+.team-box-left {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+  word-break: break-word;
+}
+.team-box-right {
+  flex: 1;
+  text-align: right;
+  min-width: 0;
+  word-break: break-word;
 }
 .team-ours, .team-rival { color: #FFFFFF !important; }
 .score-pill {
@@ -489,49 +609,52 @@ div[data-baseweb='base-input'] button path {
   color: #FFFFFF !important;
   border: 1px solid #E1062C;
   box-shadow: 0 0 18px rgba(225,6,44,0.45);
-  padding: 0.35rem 1.15rem;
+  padding: 0.32rem 0.95rem;
   border-radius: 12px;
-  font-size: 1.4rem;
+  font-size: 1.28rem;
   font-weight: 900;
-  letter-spacing: 3px;
+  letter-spacing: 2px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .score-vs {
   font-family: 'Orbitron', sans-serif;
   background: #181822;
   color: #FFFFFF !important;
   border: 1px solid rgba(255,255,255,0.25);
-  padding: 0.35rem 1rem;
+  padding: 0.32rem 0.85rem;
   border-radius: 12px;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .badge-live {
   background: rgba(225,6,44,0.35);
   color: #FFFFFF !important;
   border: 1px solid #E1062C;
-  padding: 2px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 800;
 }
 .badge-closed {
   background: rgba(146,110,10,0.45);
   color: #FFFFFF !important;
   border: 1px solid #EAB308;
-  padding: 2px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 800;
 }
 .badge-div {
   background: rgba(225,6,44,0.28);
   color: #FFFFFF !important;
   border: 1px solid rgba(225,6,44,0.65);
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 6px;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
 }
 
@@ -578,6 +701,63 @@ div.stButton > button[kind='primary'] * {
   color: #FFFFFF !important;
   -webkit-text-fill-color: #FFFFFF !important;
 }
+
+/* ADAPTACIÓN VERTICAL PARA MÓVILES */
+@media (max-width: 768px) {
+  .block-container {
+    padding-top: 0.75rem !important;
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+  }
+  .hero-banner {
+    flex-direction: column !important;
+    text-align: center !important;
+    padding: 1.15rem 0.9rem !important;
+    gap: 0.85rem !important;
+    border-radius: 18px !important;
+  }
+  .crest-img {
+    width: 72px !important;
+    height: 72px !important;
+  }
+  .hero-kicker {
+    font-size: 0.76rem !important;
+    letter-spacing: 1.4px !important;
+  }
+  .hero-title {
+    font-size: 1.42rem !important;
+    letter-spacing: 0.5px !important;
+    line-height: 1.18 !important;
+  }
+  .hero-sub {
+    font-size: 0.86rem !important;
+    margin-top: 0.35rem !important;
+  }
+  .stTabs [data-baseweb='tab'] {
+    padding: 8px 10px !important;
+    font-size: 0.92rem !important;
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+  }
+  .scoreboard {
+    flex-direction: column !important;
+    text-align: center !important;
+    gap: 0.5rem !important;
+    font-size: 1rem !important;
+  }
+  .team-box-left, .team-box-right {
+    text-align: center !important;
+    width: 100% !important;
+  }
+  .score-pill {
+    font-size: 1.2rem !important;
+    padding: 0.28rem 0.9rem !important;
+  }
+  .day-header {
+    font-size: 0.88rem !important;
+    letter-spacing: 0.8px !important;
+  }
+}
 </style>
 """
 st.markdown(CSS_CODE, unsafe_allow_html=True)
@@ -585,8 +765,8 @@ st.markdown(CSS_CODE, unsafe_allow_html=True)
 HERO_HTML = (
     '<div class="hero-banner">'
     + get_escudo_html()
-    + "<div>"
-    + '<div class="hero-kicker">● MATCH CENTER EN DIRECTO · TEMPORADA 2026-2027</div>'
+    + '<div class="hero-text">'
+    + '<div class="hero-kicker">● MATCH CENTER EN DIRECTO · 2026-2027</div>'
     + '<h1 class="hero-title">U.D. Penya Arrabal</h1>'
     + '<p class="hero-sub">Resultados en tiempo real, partidos de la semana y goleadores oficiales</p>'
     + "</div></div>"
@@ -992,7 +1172,7 @@ def render_tarjeta_partido(conn, p, nombre_equipo_corto, jugadores, prefijo_key)
         else ""
     )
     st.markdown(
-        f'<div class="match-card"><div class="match-meta">{div_badge} <span>{p["jornada"]} · 📅 {p["fecha"]}{hora_txt} · 📍 {p["campo"]}</span> {badge}</div><div class="scoreboard"><div style="flex:1;text-align:left;">{local_html}</div>{score_html}<div style="flex:1;text-align:right;">{visit_html}</div></div></div>',
+        f'<div class="match-card"><div class="match-meta">{div_badge} <span>{p["jornada"]} · 📅 {p["fecha"]}{hora_txt} · 📍 {p["campo"]}</span> {badge}</div><div class="scoreboard"><div class="team-box-left">{local_html}</div>{score_html}<div class="team-box-right">{visit_html}</div></div></div>',
         unsafe_allow_html=True,
     )
 
